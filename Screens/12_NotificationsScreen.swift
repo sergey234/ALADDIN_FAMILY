@@ -21,11 +21,10 @@ struct NotificationsScreen: View {
     var onClose: (() -> Void)? = nil
 
     private enum InboxChromeFilter: String, CaseIterable, Identifiable {
-        case tips, offers, notifications, all
+        case all, notifications, offers
         var id: String { rawValue }
         var titleKey: String {
             switch self {
-            case .tips: return "inbox_filter_tips"
             case .offers: return "inbox_filter_offers"
             case .notifications: return "inbox_filter_notifications"
             case .all: return "inbox_filter_all"
@@ -33,7 +32,6 @@ struct NotificationsScreen: View {
         }
         var mappedFilter: NotificationFilter {
             switch self {
-            case .tips: return .info
             case .offers: return .success
             case .notifications: return .unread
             case .all: return .all
@@ -206,14 +204,9 @@ struct NotificationsScreen: View {
     
     private var inboxChromeChips: some View {
         let items = Array(InboxChromeFilter.allCases)
-        return VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                inboxChromeChip(items[0])
-                inboxChromeChip(items[1])
-            }
-            HStack(spacing: 8) {
-                inboxChromeChip(items[2])
-                inboxChromeChip(items[3])
+        return HStack(spacing: 8) {
+            ForEach(items) { item in
+                inboxChromeChip(item)
             }
         }
         .accessibilityIdentifier("notifications_inbox_chrome")
@@ -468,9 +461,11 @@ struct NotificationsScreen: View {
                 )
             } else if viewModel.filteredNotifications(for: selectedFilter).isEmpty {
                 VStack(spacing: 10) {
-                    Image(systemName: "tray")
-                        .font(.system(size: 36, weight: .light))
-                        .foregroundColor(.secondaryGold.opacity(0.85))
+                    Image(systemName: "tray.fill")
+                        .font(.system(size: 72, weight: .light))
+                        .foregroundColor(.secondaryGold)
+                        .frame(width: 88, height: 88)
+                        .accessibilityHidden(true)
                     Text(localizationManager.localized("inbox_empty_title"))
                         .font(.bodyBold)
                         .foregroundColor(.textPrimary)

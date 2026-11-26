@@ -126,7 +126,10 @@ struct ReferralScreen: View {
         .navigationBarHidden(true)
         .id("referral_screen_lang_\(localizationManager.currentLanguage.rawValue)")
         .sheet(isPresented: $showShareSheet) {
-            ShareSheet(activityItems: [referralText])
+            ShareSheet(activityItems: [
+                referralText,
+                InviteOGComposer.renderOGImage(avatar: ProfileImageManager.shared.loadProfileImage(for: .main))
+            ])
         }
         .sheet(isPresented: $showQRCode) {
             QRCodeView(code: referralCode)

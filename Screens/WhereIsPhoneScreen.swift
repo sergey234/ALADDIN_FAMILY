@@ -134,6 +134,7 @@ struct WhereIsPhoneScreen: View {
     @State private var showItemsSoon = false
     @State private var showFamilyCalendar = false
     @State private var showCrashSettings = false
+    @State private var showCrashHowTo = false
     @State private var showMapTypeSheet = false
     @State private var showAlwaysAllowSheet = false
     @State private var showSoftPaywall = false
@@ -464,6 +465,9 @@ struct WhereIsPhoneScreen: View {
             .sheet(isPresented: $showSoftInvite) {
                 softInviteSheet
             }
+            .sheet(isPresented: $showCrashHowTo) {
+                crashHowToSheet
+            }
             .sheet(isPresented: $showCrashSettings) {
                 CrashDetectionSettingsModal(
                     componentId: "crash_detection_agent",
@@ -496,6 +500,52 @@ struct WhereIsPhoneScreen: View {
                     .environmentObject(navigationManager)
             }
             // Avatar photo: UIKit present on top of journal sheet — never a 2nd SwiftUI sheet/cover.
+    }
+
+    private var crashHowToSheet: some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    Text(localizationManager.localized("crash_how_intro"))
+                        .font(AladdinFamilyType.subheadline())
+                        .foregroundColor(.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    crashHowBlock("crash_how_battery_title", "crash_how_battery_body")
+                    crashHowBlock("crash_how_watch_title", "crash_how_watch_body")
+                    crashHowBlock("crash_how_crash_title", "crash_how_crash_body")
+                    crashHowBlock("crash_how_power_title", "crash_how_power_body")
+                    crashHowBlock("crash_how_off_title", "crash_how_off_body")
+                    Button {
+                        showCrashHowTo = false
+                    } label: {
+                        Text(localizationManager.localized("crash_how_ok"))
+                            .font(AladdinFamilyType.subheadline(weight: .semibold))
+                            .foregroundColor(.backgroundDark)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.secondaryGold)
+                            .cornerRadius(CornerRadius.medium)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(Spacing.l)
+            }
+            .background(Color.backgroundDark.ignoresSafeArea())
+            .navigationTitle(localizationManager.localized("crash_how_title"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func crashHowBlock(_ titleKey: String, _ bodyKey: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(localizationManager.localized(titleKey))
+                .font(AladdinFamilyType.subheadline(weight: .semibold))
+                .foregroundColor(.secondaryGold)
+            Text(localizationManager.localized(bodyKey))
+                .font(AladdinFamilyType.subheadline())
+                .foregroundColor(.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var quietZoneSheet: some View {
@@ -1041,6 +1091,11 @@ struct WhereIsPhoneScreen: View {
                     )
                     .zIndex(2)
 
+                mapUnderHeaderGuides
+                    .padding(.horizontal, Spacing.m)
+                    .padding(.top, 4)
+                    .zIndex(2)
+
                 HStack {
                     Spacer().allowsHitTesting(false)
                     mapStatusBadges
@@ -1188,6 +1243,10 @@ struct WhereIsPhoneScreen: View {
                             )
                         )
 
+                    mapUnderHeaderGuides
+                        .padding(.horizontal, Spacing.m)
+                        .padding(.top, 4)
+
                     HStack {
                         Spacer().allowsHitTesting(false)
                         mapStatusBadges
@@ -1290,6 +1349,71 @@ struct WhereIsPhoneScreen: View {
             }
         }
         .frame(maxHeight: .infinity)
+    }
+
+    private var mapUnderHeaderGuides: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            let chips = placeChecklist()
+            if chips.contains(where: { !$0.done }) {
+                HStack(spacing: 6) {
+                    ForEach(chips, id: \.title) { chip in
+                        Button {
+                            HapticFeedback.selection()
+                            if sheetExpansion < 0.95 {
+                                expandLocationSheetToFull()
+                            }
+                            isChipProgrammaticScroll = true
+                            activeChip = .places
+                            chipScrollRequest += 1
+                        } label: {
+                            Text(chip.done ? "\(chip.title) ✓" : chip.title)
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .foregroundColor(chip.done ? Color.backgroundDark : Color.textPrimary)
+                                .padding(.horizontal, 10)
+                                .frame(height: 32)
+                                .background(
+                                    Capsule().fill(chip.done ? Color.secondaryGold : Color.backgroundMedium.opacity(0.92))
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .accessibilityIdentifier("where_phone_place_strip")
+            }
+            if let speed = liveTripSpeedKmh {
+                Text(String(format: localizationManager.localized("trip_live_speed_fmt"), speed))
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(Color.backgroundDark)
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .background(Capsule().fill(Color.secondaryGold))
+                    .accessibilityIdentifier("where_phone_live_speed")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func placeChecklist() -> [(title: String, done: Bool)] {
+        let names = WherePhonePlaceCount.names().map { $0.lowercased() }
+        func has(_ keys: [String]) -> Bool {
+            names.contains { name in keys.contains { name.contains($0) } }
+        }
+        return [
+            (localizationManager.localized("map_place_chip_home"), has(["дом", "home"])),
+            (localizationManager.localized("map_place_chip_school"), has(["школ", "school"])),
+            (localizationManager.localized("map_place_chip_gym"), has(["спорт", "gym", "зал"]))
+        ]
+    }
+
+    private var liveTripSpeedKmh: Int? {
+        guard let id = DrivingTripTrackStore.activeTripId else { return nil }
+        let points = DrivingTripTrackStore.load(tripId: id)
+        guard let v = points.last?.v, v >= 0 else { return nil }
+        let kmh = Int((v * 3.6).rounded())
+        guard kmh > 0, kmh <= 200 else { return nil }
+        return kmh
     }
 
     private var mapStatusBadges: some View {
@@ -2486,6 +2610,17 @@ struct WhereIsPhoneScreen: View {
                     .font(AladdinFamilyType.caption())
                     .foregroundColor(.white.opacity(0.92))
                     .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    HapticFeedback.selection()
+                    showCrashHowTo = true
+                } label: {
+                    Text(localizationManager.localized("crash_how_open"))
+                        .font(AladdinFamilyType.subheadline(weight: .semibold))
+                        .foregroundColor(.secondaryGold)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("where_phone_crash_how")
 
                 /// JOB11–12 CapCut · H06 intro + H13 release · Safety SOS education (hold unchanged).
                 safetySOSEducationCarousel
@@ -3770,7 +3905,7 @@ struct WhereIsPhoneScreen: View {
                         Image("ICON_ALIVE_HERO_H16_GoldLock")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 96, height: 96)
+                            .frame(width: 72, height: 72)
                             .accessibilityHidden(true)
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))

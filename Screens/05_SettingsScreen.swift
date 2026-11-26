@@ -746,7 +746,10 @@ struct SettingsScreen: View {
                 .aladdinSheetPresentation()
         }
         .sheet(isPresented: $viewModel.showShareSheet) {
-            ShareSheet(activityItems: [viewModel.localizedStrings.settingsShareMessage])
+            ShareSheet(activityItems: [
+                viewModel.localizedStrings.settingsShareMessage,
+                InviteOGComposer.renderOGImage(avatar: ProfileImageManager.shared.loadProfileImage(for: .main))
+            ])
                 .aladdinSheetPresentation()
         }
         #if DEBUG

@@ -100,6 +100,11 @@ class CrashDetectionManager: NSObject, ObservableObject {
     private let updateInterval: TimeInterval = 0.1 // Интервал обновления (100ms)
     private let dataSendInterval: Int = 50 // Отправка данных каждые 5 секунд (50 * 0.1 сек) - оптимизация производительности
     private let speedThreshold: Double = 50.0 // Минимальная скорость для активации мониторинга (km/h)
+    /// Sensor stays off until the car has already travelled this far above 50 km/h.
+    private let armDistanceMeters: Double = 800
+    private var armedMeters: Double = 0
+    private var slowSince: Date?
+    private var lastArmFix: CLLocation?
     private var isSpeedMonitoringActive = false
     private var speedMonitoringTask: Task<Void, Never>?
     
@@ -221,6 +226,15 @@ class CrashDetectionManager: NSObject, ObservableObject {
 
     // MARK: - Battery Optimization Methods
 
+    /// Low Power Mode or charge under 10% keeps the sensor quiet.
+    private func crashArmingBlocked() -> Bool {
+        if ProcessInfo.processInfo.isLowPowerModeEnabled { return true }
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let level = UIDevice.current.batteryLevel
+        if level >= 0, level < 0.10 { return true }
+        return false
+    }
+
     /// Запустить мониторинг скорости для оптимизации батареи
     private func startSpeedMonitoring() {
         guard !isSpeedMonitoringActive else { return }
@@ -237,18 +251,40 @@ class CrashDetectionManager: NSObject, ObservableObject {
         while !Task.isCancelled && isSpeedMonitoringActive {
             do {
                 // Получаем текущую скорость
-                let speedKmh = try await getCurrentSpeedKmh()
+                let location = try await locationManager.getCurrentLocation()
+                let speedMs = location.speed
+                let speedKmh = speedMs >= 0 ? speedMs * 3.6 : 0.0
 
-                if speedKmh > speedThreshold {
-                    // Высокая скорость - включаем датчики
-                    if !motionManager.isAccelerometerActive {
+                if crashArmingBlocked() {
+                    armedMeters = 0
+                    lastArmFix = nil
+                    slowSince = nil
+                    if motionManager.isAccelerometerActive {
+                        await MainActor.run {
+                            motionManager.stopAccelerometerUpdates()
+                            motionManager.stopGyroUpdates()
+                        }
+                    }
+                } else if speedKmh > speedThreshold {
+                    slowSince = nil
+                    if let last = lastArmFix {
+                        armedMeters += location.distance(from: last)
+                    }
+                    lastArmFix = location
+                    if armedMeters >= armDistanceMeters, !motionManager.isAccelerometerActive {
                         await MainActor.run {
                             startAccelerometerUpdates()
                         }
-                        print("🚗 CrashDetectionManager: Датчики активированы (скорость: \(Int(speedKmh))km/h)")
+                        print("🚗 CrashDetectionManager: Датчики активированы (скорость: \(Int(speedKmh))km/h, путь: \(Int(armedMeters))м)")
                     }
                 } else {
-                    // Низкая скорость - отключаем датчики для экономии батареи
+                    // Короткая пробка не сбрасывает путь. Пять минут тишины — сбрасывают.
+                    if slowSince == nil {
+                        slowSince = Date()
+                    } else if let slowSince, Date().timeIntervalSince(slowSince) >= 300 {
+                        armedMeters = 0
+                        lastArmFix = nil
+                    }
                     if motionManager.isAccelerometerActive {
                         await MainActor.run {
                             motionManager.stopAccelerometerUpdates()

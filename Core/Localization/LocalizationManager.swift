@@ -4010,7 +4010,7 @@ class LocalizationManager: ObservableObject {
             "settings_profile_status_accessibility": "Статус: %@",
             "settings_profile_edit_accessibility": "Редактировать профиль",
             "settings_save_error": "Не удалось сохранить. Попробуйте ещё раз.",
-            "settings_share_message": "🎁 Присоединяйтесь к ALADDIN! Защитите свою семью от киберугроз и получите скидку 20%! Используйте мой код: ALADDIN-SH2024\n\nСкачайте приложение: https://aladdin.family\n\nЗа каждого друга вы получите 500₽ бонуса!",
+            "settings_share_message": "Присоединяйся к ALADDIN. Друг получит −20% на первый месяц, вам — дни защиты.\n\nКод: {CODE}\nhttps://aladdin-ai.ru/invite/{CODE}",
             "settings_consent_personal_data": "Согласие на обработку персональных данных",
             "settings_consent_granted": "Согласие предоставлено",
             "settings_consent_manage": "Ваше разрешение и отзыв",
@@ -8676,7 +8676,7 @@ class LocalizationManager: ObservableObject {
             "referral_qr_view_title": "QR код",
             "referral_rewards_view_title": "Все награды",
             "referral_rewards_view_subtitle": "Оплативших друзей: %d",
-            "referral_text_template": "🎁 Присоединяйся к семейной защите ALADDIN! Друг получит −20% на первый месяц, вам — дни защиты. Без вывода денег.\n\nИспользуй мой код: {CODE}\n\nСкачай: https://aladdin-ai.ru/invite/{CODE}\n\nС тобой на защите! 🛡️",
+            "referral_text_template": "Присоединяйся к ALADDIN. Друг получит −20% на первый месяц, вам — дни защиты.\n\nКод: {CODE}\nhttps://aladdin-ai.ru/invite/{CODE}",
             "device_threats_list_load_failed": "Не удалось загрузить список угроз. Попробуйте позже.",
             
             // Device Detail Screen
@@ -14779,7 +14779,7 @@ class LocalizationManager: ObservableObject {
             "settings_profile_email_accessibility": "Email: %@",
             "settings_profile_status_accessibility": "Status: %@",
             "settings_profile_edit_accessibility": "Edit profile",
-            "settings_share_message": "🎁 Join ALADDIN! Protect your family from cyber threats and get 20% off! Use my code: ALADDIN-SH2024\n\nDownload the app: https://aladdin.family\n\nEach friend gives you a 500₽ bonus!",
+            "settings_share_message": "Join ALADDIN. Your friend gets −20% on the first month, and you get days of protection.\n\nCode: {CODE}\nhttps://aladdin-ai.ru/invite/{CODE}",
             "settings_consent_personal_data": "Personal Data Processing Consent",
             "settings_consent_granted": "Consent granted",
             "settings_consent_manage": "Your permission and revoke",
@@ -19598,7 +19598,7 @@ Settings
             "referral_qr_view_title": "QR code",
             "referral_rewards_view_title": "All rewards",
             "referral_rewards_view_subtitle": "Paid friends: %d",
-            "referral_text_template": "🎁 Join ALADDIN family protection! Your friend gets −20% on the first month; you earn protection days — no cash payouts.\n\nUse my code: {CODE}\n\nDownload: https://aladdin-ai.ru/invite/{CODE}\n\nStay protected! 🛡️",
+            "referral_text_template": "Join ALADDIN. Your friend gets −20% on the first month, and you get days of protection.\n\nCode: {CODE}\nhttps://aladdin-ai.ru/invite/{CODE}",
             "device_threats_list_load_failed": "Couldn’t load threats. Please try again.",
             
             // Device Detail Screen

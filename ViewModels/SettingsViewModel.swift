@@ -174,7 +174,28 @@ struct LocalizedStrings {
     var termsOfServiceSubtitle: String { localizationManager.localized("terms_of_service_subtitle") }
     var shareApp: String { localizationManager.localized("share_app") }
     var shareAppSubtitle: String { localizationManager.localized("share_app_subtitle") }
-    var settingsShareMessage: String { localizationManager.localized("settings_share_message") }
+    var settingsShareMessage: String {
+        let template = localizationManager.localized("referral_text_template")
+        let code = Self.friendInviteCode()
+        if template.contains("{CODE}") {
+            return template.replacingOccurrences(of: "{CODE}", with: code)
+        }
+        return template
+    }
+
+    /// Same stored friend code the referral screen shares. Never the old fixed ALADDIN-SH2024 line.
+    private static func friendInviteCode() -> String {
+        if let cached = UserDefaults.standard.string(forKey: "referral_code")?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !cached.isEmpty {
+            return cached
+        }
+        let device = (UIDevice.current.identifierForVendor?.uuidString ?? "LOCAL")
+            .replacingOccurrences(of: "-", with: "")
+        let suffix = String(device.suffix(6)).uppercased()
+        let code = "ALADDIN\(suffix)"
+        UserDefaults.standard.set(code, forKey: "referral_code")
+        return code
+    }
     var settingsDiagnosticsTitle: String { localizationManager.localized("settings_diagnostics_title") }
     var settingsDiagnosticsSubtitle: String { localizationManager.localized("settings_diagnostics_subtitle") }
 

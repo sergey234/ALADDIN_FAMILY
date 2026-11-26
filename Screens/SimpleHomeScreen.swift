@@ -9,6 +9,7 @@ struct SimpleHomeScreen: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.sizeCategory) private var sizeCategory
 
     /// HYBRID orbit UI (glass doors). Off → classic pay-pains list. Accessibility large type always list.
@@ -28,6 +29,8 @@ struct SimpleHomeScreen: View {
     @State private var showChildMinutes = false
     @State private var childMinutesEnabled = true
     @State private var showWherePhone = false
+    /// One light tap when Aladdin start is the screen that came forward. Closing «Где семья» does not tap again.
+    @State private var homeEntryHapticArmed = false
     /// Family strip inputs: Keychain/JWT/roster decode must not run inside `body`
     /// (IPS build 30: SimpleHome body → FamilyLocalStore on main → 0x8BADF00D under the Day Journal).
     @State private var familyStripRosterCount = 0
@@ -124,6 +127,7 @@ struct SimpleHomeScreen: View {
         }
         .navigationBarHidden(true)
         .onAppear {
+            playHomeEntryHapticIfNeeded()
             PayPainsSoftReviewPrompt.recordUsageDay()
             if PayPainsSoftReviewPrompt.shouldPresent {
                 showSoftReview = true
@@ -134,6 +138,13 @@ struct SimpleHomeScreen: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FamilyMembersUpdated"))) { _ in
             refreshFamilyStripSnapshot()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .background {
+                homeEntryHapticArmed = false
+            } else if phase == .active {
+                playHomeEntryHapticIfNeeded()
+            }
         }
         .onDisappear {
             // Leave Convenient Mode → stop carousel (orbit remount must NOT cancel).
@@ -498,6 +509,12 @@ struct SimpleHomeScreen: View {
                 print("HERO_ROTATE tick idx=\(hybridHeroIndex)/\(Self.hybridHeroAssetNames.count) loaded=\(loaded) frame_ok=\(ok) name=\(name)")
             }
         }
+    }
+
+    private func playHomeEntryHapticIfNeeded() {
+        guard scenePhase == .active, !showWherePhone, !homeEntryHapticArmed else { return }
+        homeEntryHapticArmed = true
+        HapticFeedback.impact(reduceMotion ? .soft : .light)
     }
 
     private func hybridGlassDoor(

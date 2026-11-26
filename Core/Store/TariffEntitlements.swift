@@ -70,8 +70,8 @@ enum TariffEntitlements {
     }
 }
 
-/// Tariff screen A/B (l360 1Б.5). `control`: Free → Personal → Family → Premium; `family_first`: Family leads.
-/// Sticky per install. Decide only after ≥1000 `paywall_shown` per variant or 6 weeks (revenue per 1000 views).
+/// Tariff screen A/B (l360 1Б.5). The assignment is still sent with `paywall_shown`.
+/// The screen no longer reads `order`: cards stay Personal → Family → Premium.
 /// `ABTestingService` is not in the app target, so the assignment lives here.
 enum TariffShowcaseExperiment {
     static let name = "tariff_showcase_v1"
@@ -89,6 +89,7 @@ enum TariffShowcaseExperiment {
         return assigned
     }
 
+    /// Historical ladder. The tariffs screen does not call this.
     static func order(for variant: String) -> [TariffType] {
         variant == familyFirst
             ? [.family, .personal, .premium, .free]

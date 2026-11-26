@@ -3378,7 +3378,8 @@
 "geofence_notifications_enabled_now" = "Уведомления включены. Теперь места смогут присылать уведомления.";
 "geofence_notifications_permission_denied" = "Уведомления не включены. Разрешите их в настройках iPhone.";
 "geofence_notifications_open_settings_hint" = "Открыл настройки iPhone. Включите уведомления для ALADDIN и вернитесь в приложение.";
-"recovery_share_text_family_link" = "Приглашаю тебя в мою семью ALADDIN.\nКод: %@\nСсылка: %@\nОткрой ALADDIN и выбери «Ввести код», если ссылка не открылась автоматически.";
+"recovery_share_text_family_link" = "Присоединяйся к моей семье в ALADDIN. Код: %@ Открой ссылку, чтобы видеть близких на карте.\n%@";
+"referral_text_template" = "Присоединяйся к ALADDIN. Друг получит −20% на первый месяц, вам — дни защиты.\n\nКод: {CODE}\nhttps://aladdin-ai.ru/invite/{CODE}";
 "recovery_copy" = "Копировать";
 "recovery_share" = "Поделиться";
 "invitation_paste_code_button" = "Вставить";
@@ -3741,7 +3742,21 @@
 "crash_confirm_yes" = "Да, нужна помощь";
 "crash_confirm_no" = "Нет, всё в порядке";
 "crash_confirm_preview_cta" = "Показать подтверждение аварии";
-"crash_limits_body" = "Мы зовём семью.";
+"crash_limits_body" = "Мы зовём семью, если поездка оборвалась резко.";
+"crash_how_open" = "Как это работает";
+"crash_how_title" = "Как это работает";
+"crash_how_intro" = "Обнаружение аварии зовёт вашу семью. Это не звонок в 112 и не замена экстренной службы.";
+"crash_how_battery_title" = "Заряд";
+"crash_how_battery_body" = "Телефон заряжен хотя бы на 10%. Ниже датчик молчит, чтобы не сесть в ноль в момент, когда связь нужнее.";
+"crash_how_watch_title" = "Когда мы следим";
+"crash_how_watch_body" = "Датчик включается, если скорость выше 50 км/ч и машина уже проехала хотя бы 0,8 км. Короткая перестановка во дворе аварией не считается.";
+"crash_how_crash_title" = "Что считаем аварией";
+"crash_how_crash_body" = "После такой езды телефон чувствует резкую остановку. Тогда семья получает сигнал. Не каждый удар можно поймать.";
+"crash_how_power_title" = "Экономия энергии";
+"crash_how_power_body" = "Если на iPhone включена экономия энергии, датчик выключен.";
+"crash_how_off_title" = "Как выключить";
+"crash_how_off_body" = "Где семья → Безопасность → выключите «Обнаружение аварий».";
+"crash_how_ok" = "Понял";
 "lists_empty_title" = "Мои списки";
 "lists_empty_body" = "Список пока пуст. Номера появятся после синхронизации.";
 "map_routes_title" = "Маршрут";
@@ -4209,8 +4224,8 @@
 "family_cal_who_you" = "Вы";
 "family_cal_reminder_title" = "Семейное событие";
 "family_cal_reminder_body" = "%@ · %@ – скоро";
-"inbox_empty_title" = "Пока тихо";
-"inbox_empty_body" = "Здесь появятся сигналы семьи, места и защита.";
+"inbox_empty_title" = "Вы всё прочитали";
+"inbox_empty_body" = "Здесь больше нечего смотреть.";
 "notifications_empty_title" = "Пока тихо";
 "notifications_empty_filter_body" = "Нет событий для этого фильтра.";
 
@@ -4232,9 +4247,14 @@
 "map_journal_scrub_hint" = "Листайте точки за сегодня";
 
 /* S58 weekly densitiy / tariff gates */
-"drive_weekly_locked_title" = "Риски за рулём на Семейном и Премиум";
-"drive_weekly_locked_body" = "Счётчики скорости и резких манёвров открываются на семейном тарифе. Поездки и км без выдуманных цифр.";
-"drive_weekly_locked_cta" = "Открыть тарифы";
+"drive_weekly_locked_title" = "Откройте доступ к отчётам водителя";
+"drive_weekly_locked_body" = "Здесь будет видно, как прошла поездка: путь, скорость и резкие манёвры. Это открывается на Семейном и Премиум.";
+"drive_weekly_locked_cta" = "Попробовать бесплатно";
+"trip_stop_label" = "Стоянка";
+"trip_live_speed_fmt" = "%d км/ч";
+"map_place_chip_home" = "Дом";
+"map_place_chip_school" = "Школа";
+"map_place_chip_gym" = "Спортзал";
 "drive_weekly_violations_total" = "Нарушений за период: %d";
 "drive_weekly_stats_trips" = "Поездки %d";
 "drive_weekly_stats_km" = "Всего км %.0f";

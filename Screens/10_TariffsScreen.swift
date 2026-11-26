@@ -174,7 +174,8 @@ struct TariffsScreen: View {
                         }
 
                         // Trial A: no «Пробный» card — trial starts after onboarding via activateTrialIfNeeded.
-                        // Card order is the `tariff_showcase_v1` A/B; comparison table below.
+                        // Ladder is fixed: Personal → Family → Premium. Free is the quiet row below.
+                        // `tariff_showcase_v1` is still recorded, but it no longer moves the cards.
                         ForEach(paidCardOrder, id: \.self) { tariff in
                             tariffCard(tariff)
                         }
@@ -577,10 +578,7 @@ struct TariffsScreen: View {
     }
 
     private var paidCardOrder: [TariffType] {
-        let paid = TariffShowcaseExperiment.order(for: showcaseVariant).filter {
-            $0 == .personal || $0 == .family || $0 == .premium
-        }
-        return paid.isEmpty ? [.personal, .family, .premium] : paid
+        [.personal, .family, .premium]
     }
 
     private var planStatusBlock: some View {

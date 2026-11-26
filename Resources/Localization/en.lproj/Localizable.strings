@@ -3521,7 +3521,8 @@
 "geofence_notifications_enabled_now" = "Notifications are on. Places can now send notifications.";
 "geofence_notifications_permission_denied" = "Notifications are not enabled. Allow them in iPhone Settings.";
 "geofence_notifications_open_settings_hint" = "Opened iPhone Settings. Enable notifications for ALADDIN and return to the app.";
-"recovery_share_text_family_link" = "I’m inviting you to my ALADDIN family.\nCode: %@\nLink: %@\nOpen ALADDIN and choose “Enter code” if the link does not open automatically.";
+"recovery_share_text_family_link" = "Join my family in ALADDIN. Code: %@ Open the link to see people you care about on the map.\n%@";
+"referral_text_template" = "Join ALADDIN. Your friend gets −20% on the first month, and you get days of protection.\n\nCode: {CODE}\nhttps://aladdin-ai.ru/invite/{CODE}";
 "recovery_copy" = "Copy";
 "recovery_share" = "Share";
 "invitation_paste_code_button" = "Paste";
@@ -3884,7 +3885,21 @@
 "crash_confirm_yes" = "Yes, need help";
 "crash_confirm_no" = "No, I’m fine";
 "crash_confirm_preview_cta" = "Preview crash confirmation";
-"crash_limits_body" = "We alert your family.";
+"crash_limits_body" = "We call your family if a trip ends suddenly.";
+"crash_how_open" = "How this works";
+"crash_how_title" = "How this works";
+"crash_how_intro" = "Crash detection calls your family. It is not a call to emergency services and does not replace them.";
+"crash_how_battery_title" = "Battery";
+"crash_how_battery_body" = "The phone needs at least 10% charge. Below that the sensor stays quiet, so the phone is not empty when a call matters more.";
+"crash_how_watch_title" = "When we watch";
+"crash_how_watch_body" = "The sensor turns on above 50 km/h, after the car has already travelled at least 0.8 km. A short move in the yard is not a crash.";
+"crash_how_crash_title" = "What counts as a crash";
+"crash_how_crash_body" = "After that drive, the phone feels a sudden stop. Then your family gets a signal. Not every impact can be caught.";
+"crash_how_power_title" = "Low Power Mode";
+"crash_how_power_body" = "If Low Power Mode is on, the sensor is off.";
+"crash_how_off_title" = "How to turn it off";
+"crash_how_off_body" = "Where is family → Safety → turn off Crash detection.";
+"crash_how_ok" = "OK";
 "lists_empty_title" = "My lists";
 "lists_empty_body" = "List is empty. Numbers appear after sync.";
 "map_routes_title" = "Directions";
@@ -4380,8 +4395,8 @@
 "family_cal_who_you" = "You";
 "family_cal_reminder_title" = "Family event";
 "family_cal_reminder_body" = "%@ · %@ – soon";
-"inbox_empty_title" = "All quiet";
-"inbox_empty_body" = "Family signals, places, and protection will show up here.";
+"inbox_empty_title" = "You’re all caught up";
+"inbox_empty_body" = "Nothing else to see here.";
 "notifications_empty_title" = "All quiet";
 "notifications_empty_filter_body" = "No events for this filter.";
 
@@ -4403,9 +4418,14 @@
 "map_journal_scrub_hint" = "Browse today’s place points";
 
 /* S58 weekly densitiy / tariff gates */
-"drive_weekly_locked_title" = "Driving risks on Family and Premium";
-"drive_weekly_locked_body" = "Speed and harsh-maneuver counts unlock on a family plan. Trip and km stats stay honest – no invented numbers.";
-"drive_weekly_locked_cta" = "Open tariffs";
+"drive_weekly_locked_title" = "Open driver reports";
+"drive_weekly_locked_body" = "Here you will see how the trip went: the path, the speed, and sharp moves. This opens on Family and Premium.";
+"drive_weekly_locked_cta" = "Try it free";
+"trip_stop_label" = "Stop";
+"trip_live_speed_fmt" = "%d km/h";
+"map_place_chip_home" = "Home";
+"map_place_chip_school" = "School";
+"map_place_chip_gym" = "Gym";
 "drive_weekly_violations_total" = "Violations this period: %d";
 "drive_weekly_stats_trips" = "Trips %d";
 "drive_weekly_stats_km" = "Total km %.0f";

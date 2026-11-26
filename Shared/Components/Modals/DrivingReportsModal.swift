@@ -1032,8 +1032,40 @@ struct DrivingReportsModal: View {
                 .font(AladdinFamilyType.title3())
                 .foregroundColor(.textPrimary)
 
-            // S58 densitiy: real trips/km when present (never invent).
-            if let stats, stats.totalTrips > 0 {
+            if !entitled {
+                Button {
+                    HapticFeedback.selection()
+                    navigationManager.navigateTo(.tariffs)
+                } label: {
+                    HStack(alignment: .center, spacing: Spacing.m) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(localizationManager.localized("drive_weekly_locked_title"))
+                                .font(AladdinFamilyType.subheadline(weight: .semibold))
+                                .foregroundColor(.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(localizationManager.localized("drive_weekly_locked_body"))
+                                .font(AladdinFamilyType.caption())
+                                .foregroundColor(.white.opacity(0.92))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(localizationManager.localized("drive_weekly_locked_cta"))
+                                .font(AladdinFamilyType.caption(weight: .bold))
+                                .foregroundColor(.secondaryGold)
+                                .padding(.top, 2)
+                        }
+                        .layoutPriority(1)
+                        Spacer(minLength: 8)
+                        Image("ICON_ALIVE_HERO_H16_GoldLock")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 88, height: 88)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(Spacing.m)
+                    .aladdinProductCard(cornerRadius: CornerRadius.medium)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("drive_weekly_tariff_gate")
+            } else if let stats, stats.totalTrips > 0 {
                 HStack(spacing: Spacing.s) {
                     weeklyStatChip(
                         title: String(
@@ -1064,41 +1096,9 @@ struct DrivingReportsModal: View {
                 Text(localizationManager.localized("drive_no_trips"))
                     .font(AladdinFamilyType.caption())
                     .foregroundColor(.white.opacity(0.92))
-            }
-
-            if !entitled {
-                // S58 tariff gate — honest lock, no fake Life360 risk counts.
-                // JOB04 CapCut · H16 GoldLock · UI 140×140 · Driving soft-paywall.
-                Button {
-                    HapticFeedback.selection()
-                    navigationManager.navigateTo(.tariffs)
-                } label: {
-                    HStack(alignment: .center, spacing: Spacing.m) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(localizationManager.localized("drive_weekly_locked_title"))
-                                .font(AladdinFamilyType.subheadline(weight: .semibold))
-                                .foregroundColor(.textPrimary)
-                            Text(localizationManager.localized("drive_weekly_locked_body"))
-                                .font(AladdinFamilyType.caption())
-                                .foregroundColor(.white.opacity(0.92))
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(localizationManager.localized("drive_weekly_locked_cta"))
-                                .font(AladdinFamilyType.caption(weight: .bold))
-                                .foregroundColor(.secondaryGold)
-                                .padding(.top, 2)
-                        }
-                        Spacer(minLength: 8)
-                        Image("ICON_ALIVE_HERO_H16_GoldLock")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 140, height: 140)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(Spacing.m)
-                    .aladdinProductCard(cornerRadius: CornerRadius.medium)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("drive_weekly_tariff_gate")
+                Text(localizationManager.localized("driving_reports_empty_lead"))
+                    .font(AladdinFamilyType.caption())
+                    .foregroundColor(.white.opacity(0.75))
             }
 
             HStack(spacing: Spacing.s) {
@@ -1751,6 +1751,44 @@ final class TripPlayheadAnnotation: NSObject, MKAnnotation {
     }
 }
 
+enum TripStopMarks {
+    /// A stop is speed at or below 6 km/h for 1–5 minutes, not the start or the finish.
+    static func coordinates(in points: [DrivingRoutePoint]) -> [CLLocationCoordinate2D] {
+        guard points.count >= 3 else { return [] }
+        var marks: [CLLocationCoordinate2D] = []
+        var dwellStart: Date?
+        var dwellCoord: CLLocationCoordinate2D?
+        func speedKmh(_ point: DrivingRoutePoint) -> Double? {
+            guard let v = point.v, v >= 0 else { return nil }
+            return v * 3.6
+        }
+        func closeDwell(at end: Date) {
+            defer {
+                dwellStart = nil
+                dwellCoord = nil
+            }
+            guard let start = dwellStart, let coord = dwellCoord else { return }
+            let seconds = end.timeIntervalSince(start)
+            if seconds >= 60, seconds < 300 {
+                marks.append(coord)
+            }
+        }
+        for (index, point) in points.enumerated() {
+            if index == 0 || index == points.count - 1 { continue }
+            guard let speed = speedKmh(point), let time = point.t else { continue }
+            if speed <= 6 {
+                if dwellStart == nil {
+                    dwellStart = time
+                    dwellCoord = point.coordinate
+                }
+            } else {
+                closeDwell(at: time)
+            }
+        }
+        return marks
+    }
+}
+
 struct TripEndpointMapPreview: View {
     let report: DrivingReport
     /// 0…1 playhead along real samples / endpoint line.
@@ -1817,6 +1855,14 @@ struct TripRouteMapRepresentable: UIViewRepresentable {
                 end.coordinate = coords.last!
                 end.title = "end"
                 map.addAnnotations([start, end])
+                let lang = UserDefaults.standard.string(forKey: AppConfig.UserDefaultsKeys.appLanguage) ?? ""
+                let stopTitle = lang.hasPrefix("en") ? "Stop" : "Стоянка"
+                for stop in TripStopMarks.coordinates(in: report.routePoints) {
+                    let ann = MKPointAnnotation()
+                    ann.coordinate = stop
+                    ann.title = stopTitle
+                    map.addAnnotation(ann)
+                }
 
                 var rect = MKMapRect.null
                 for c in coords {
@@ -1883,10 +1929,16 @@ struct TripRouteMapRepresentable: UIViewRepresentable {
                     ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: id)
                 view.annotation = annotation
                 view.canShowCallout = false
-                view.markerTintColor = point.title == "start"
-                    ? UIColor(Color.secondaryGold)
-                    : UIColor(Color.primaryBlue)
-                view.glyphImage = UIImage(systemName: point.title == "start" ? "flag.fill" : "flag.checkered")
+                let kind = point.title ?? ""
+                if kind == "Стоянка" || kind == "Stop" {
+                    view.markerTintColor = UIColor(red: 0.45, green: 0.28, blue: 0.85, alpha: 1)
+                    view.glyphImage = UIImage(systemName: "pause.fill")
+                } else {
+                    view.markerTintColor = kind == "start"
+                        ? UIColor(Color.secondaryGold)
+                        : UIColor(Color.primaryBlue)
+                    view.glyphImage = UIImage(systemName: kind == "start" ? "flag.fill" : "flag.checkered")
+                }
                 view.displayPriority = .defaultLow
                 return view
             }
