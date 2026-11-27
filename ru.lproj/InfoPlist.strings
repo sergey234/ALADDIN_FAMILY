@@ -1,7 +1,7 @@
 /* Тексты системных разрешений — язык iPhone (не язык внутри приложения). */
 "NSUserNotificationsUsageDescription" = "ALADDIN нужен доступ к уведомлениям для безопасности семьи и важных оповещений.";
 "NSMicrophoneUsageDescription" = "ALADDIN нужен микрофон для заметок и голосового ввода.";
-"NSCameraUsageDescription" = "ALADDIN нужна камера для функций безопасности и распознавания.";
+"NSCameraUsageDescription" = "ALADDIN нужна камера, чтобы прочитать код и показать, куда ведёт ссылка, а также для функций безопасности и распознавания.";
 "NSPhotoLibraryUsageDescription" = "ALADDIN нужен доступ к фото для безопасной работы с семейными снимками.";
 "NSPhotoLibraryAddUsageDescription" = "ALADDIN нужен доступ к фото, чтобы сохранять снимки безопасности.";
 "NSContactsUsageDescription" = "ALADDIN нужен доступ к контактам для безопасного управления членами семьи.";

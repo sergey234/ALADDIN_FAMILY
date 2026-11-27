@@ -42,6 +42,12 @@ struct AntifakeHubScreen: View {
                         if !shareTipDismissed {
                             shareOnboardTip
                         }
+                        AntifakeLinkPreviewCard(
+                            showPremiumPaywall: $showPremiumPaywall,
+                            selectedTab: $selectedTab,
+                            sharePrefill: $sharePrefill,
+                            hasPremiumAccess: hasPremiumAccess
+                        )
                         tabContent
                         // W2: «Спросить помощника» hidden on Hub — stays in Settings only.
                         // Wave C hero · боль: семья вместе против фейка

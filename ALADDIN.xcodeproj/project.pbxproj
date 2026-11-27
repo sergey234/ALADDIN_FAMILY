@@ -360,6 +360,9 @@
 		AFFAMSH22F90000100C7D34B /* AntifakeFamilyShareText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFFAMSH12F90000100C7D34B /* AntifakeFamilyShareText.swift */; };
 		AFFAMSHT22F90000100C7D34B /* AntifakeFamilyShareTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFFAMSHT12F90000100C7D34B /* AntifakeFamilyShareTextTests.swift */; };
 		AFHUB22F90000100C7D34B /* AntifakeHubScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFHUB12F90000100C7D34B /* AntifakeHubScreen.swift */; };
+		LNKCD22F90000100C7D34B /* AntifakeLinkPreviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = LNKCD12F90000100C7D34B /* AntifakeLinkPreviewCard.swift */; };
+		LNKPV22F90000100C7D34B /* LinkPreviewLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = LNKPV12F90000100C7D34B /* LinkPreviewLogic.swift */; };
+		LNKTS22F90000100C7D34B /* LinkPreviewLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LNKTS12F90000100C7D34B /* LinkPreviewLogicTests.swift */; };
 		AFIPG22F90000100C7D34B /* AntifakeInlinePremiumGateCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFIPG12F90000100C7D34B /* AntifakeInlinePremiumGateCard.swift */; };
 		AFLC002F90000200C7D34B /* AntifakeLastCallContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFLC001F90000200C7D34B /* AntifakeLastCallContext.swift */; };
 		AFMED22F90000100C7D34B /* AntifakeMediaCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFMED12F90000100C7D34B /* AntifakeMediaCheckView.swift */; };
@@ -1324,6 +1327,9 @@ FVPFNL01F90000100C7D34C /* FamilyScamCallFunnel.swift in Sources */ = {isa = PBX
 		AFFAMSH12F90000100C7D34B /* AntifakeFamilyShareText.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AntifakeFamilyShareText.swift; path = Core/Models/AntifakeFamilyShareText.swift; sourceTree = "<group>"; };
 		AFFAMSHT12F90000100C7D34B /* AntifakeFamilyShareTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntifakeFamilyShareTextTests.swift; sourceTree = "<group>"; };
 		AFHUB12F90000100C7D34B /* AntifakeHubScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AntifakeHubScreen.swift; sourceTree = "<group>"; };
+		LNKCD12F90000100C7D34B /* AntifakeLinkPreviewCard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AntifakeLinkPreviewCard.swift; sourceTree = "<group>"; };
+		LNKPV12F90000100C7D34B /* LinkPreviewLogic.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = LinkPreviewLogic.swift; path = Core/Security/LinkPreviewLogic.swift; sourceTree = "<group>"; };
+		LNKTS12F90000100C7D34B /* LinkPreviewLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPreviewLogicTests.swift; sourceTree = "<group>"; };
 		AFIPG12F90000100C7D34B /* AntifakeInlinePremiumGateCard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AntifakeInlinePremiumGateCard.swift; path = Shared/Components/AntifakeInlinePremiumGateCard.swift; sourceTree = "<group>"; };
 		AFLC001F90000200C7D34B /* AntifakeLastCallContext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AntifakeLastCallContext.swift; path = Core/Security/AntifakeLastCallContext.swift; sourceTree = "<group>"; };
 		AFMED12F90000100C7D34B /* AntifakeMediaCheckView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AntifakeMediaCheckView.swift; path = Shared/Components/AntifakeMediaCheckView.swift; sourceTree = "<group>"; };
@@ -2027,6 +2033,7 @@ FVPFNL01F90000100C7D34B /* FamilyScamCallFunnel.swift */ = {isa = PBXFileReferen
 				C0MBNR12F90000100C7D34B /* CompanionConversationBannersSection.swift */,
 				5E0058222EC4B2EB00024F7E /* ThreatProtectionSettingsScreen.swift */,
 				AFHUB12F90000100C7D34B /* AntifakeHubScreen.swift */,
+				LNKCD12F90000100C7D34B /* AntifakeLinkPreviewCard.swift */,
 				PRVHUB12F90000100C7D34B /* PrivacyHubScreen.swift */,
 				IDHUB12F90000100C7D34B /* IdentityHubScreen.swift */,
 				DVHUB12F90000100C7D34B /* DeviceHubScreen.swift */,
@@ -2437,6 +2444,7 @@ FVPFNL01F90000100C7D34B /* FamilyScamCallFunnel.swift */ = {isa = PBXFileReferen
 				PRMGATE12F90000100C7D34B /* PremiumGateHandler.swift */,
 				AFSh0042F90000100C7D34B /* AntifakeDeepLinkRouter.swift */,
 				AFTIC12F90000100C7D34B /* AntifakeTextInputClassifier.swift */,
+				LNKPV12F90000100C7D34B /* LinkPreviewLogic.swift */,
 				VSLS0112F90000100C7D34B /* ClipboardSafetyService.swift */,
 				AFSh0012F90000100C7D34B /* AntifakeSharePayloadStore.swift */,
 				AFPRM12F90000100C7D34B /* AntifakeHubPremiumCoordinator.swift */,
@@ -2731,6 +2739,7 @@ FVPFNL01F90000100C7D34B /* FamilyScamCallFunnel.swift */ = {isa = PBXFileReferen
 				MNEM0091B2C3D4E5F6070846 /* MnemoCoreV3Tests.swift */,
 				B5001101 /* APIServiceTests.swift */,
 				B5001102 /* AppConfigTests.swift */,
+				LNKTS12F90000100C7D34B /* LinkPreviewLogicTests.swift */,
 				CMC000032F90000100C7D34B /* ChinaMainlandComplianceTests.swift */,
 				DMOTT000 /* DecorativeMotionPolicyTests.swift */,
 				A1C0N0112F90000100C7D34B /* AliveIconStyleTests.swift */,
@@ -3927,6 +3936,8 @@ FVPFNL01F90000100C7D34B /* FamilyScamCallFunnel.swift */ = {isa = PBXFileReferen
 				5E0058152EC4A6D700024F7E /* ProtectionSettingsManager.swift in Sources */,
 				5E0058232EC4B2EB00024F7E /* ThreatProtectionSettingsScreen.swift in Sources */,
 				AFHUB22F90000100C7D34B /* AntifakeHubScreen.swift in Sources */,
+				LNKCD22F90000100C7D34B /* AntifakeLinkPreviewCard.swift in Sources */,
+				LNKPV22F90000100C7D34B /* LinkPreviewLogic.swift in Sources */,
 				PRVHUB22F90000100C7D34B /* PrivacyHubScreen.swift in Sources */,
 				IDHUB22F90000100C7D34B /* IdentityHubScreen.swift in Sources */,
 				IDDET22F90000100C7D34B /* IdentityDetectViewModel.swift in Sources */,
@@ -4001,6 +4012,7 @@ FVPFNL01F90000100C7D34B /* FamilyScamCallFunnel.swift */ = {isa = PBXFileReferen
 				5E7056D12F597D0C0065BDC4 /* DEFENSIVEJWTTests.swift in Sources */,
 				B5001201 /* APIServiceTests.swift in Sources */,
 				B5001202 /* AppConfigTests.swift in Sources */,
+				LNKTS22F90000100C7D34B /* LinkPreviewLogicTests.swift in Sources */,
 				CMC000042F90000100C7D34B /* ChinaMainlandComplianceTests.swift in Sources */,
 				DMOTT001 /* DecorativeMotionPolicyTests.swift in Sources */,
 				A1C0N0122F90000100C7D34B /* AliveIconStyleTests.swift in Sources */,

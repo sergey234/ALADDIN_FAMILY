@@ -1,7 +1,7 @@
 /* Permission usage strings — follow iPhone language (not in-app language). */
 "NSUserNotificationsUsageDescription" = "ALADDIN needs notification access for family safety and security alerts.";
 "NSMicrophoneUsageDescription" = "ALADDIN needs the microphone for notes and voice input.";
-"NSCameraUsageDescription" = "ALADDIN needs camera access for security features and face recognition.";
+"NSCameraUsageDescription" = "ALADDIN needs the camera to read a code and show where a link goes, and for security features and face recognition.";
 "NSPhotoLibraryUsageDescription" = "ALADDIN needs photo library access for secure family photo management.";
 "NSPhotoLibraryAddUsageDescription" = "ALADDIN needs photo library access to save family security photos.";
 "NSContactsUsageDescription" = "ALADDIN needs contacts access to help manage family member information securely.";

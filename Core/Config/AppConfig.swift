@@ -362,6 +362,8 @@ struct AppConfig {
         // Antifake (B2-01)
         static let antifakeCheckText = "/api/antifake/check/text"
         static let antifakeCheckUrl = "/api/antifake/check/url"
+        /// Free “where does this link go”. No login. The page is not opened.
+        static let publicLinkPreview = "/api/public/link-preview"
         static let antifakeCheckAudio = "/api/antifake/check/audio"
         static let antifakeCheckVideo = "/api/antifake/check/video"
         static let antifakeCheckDocument = "/api/antifake/check/document"

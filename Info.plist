@@ -85,7 +85,7 @@
 	<key>NSCalendarsUsageDescription</key>
 	<string>ALADDIN needs calendar access to optionally sync family habit reminders into your calendar.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>ALADDIN Family needs camera access for security features and face recognition.</string>
+	<string>ALADDIN needs the camera to read a code and show where a link goes, and for security features and face recognition.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>ALADDIN Family needs contacts access to help manage family member information securely.</string>
 	<key>NSFaceIDUsageDescription</key>
