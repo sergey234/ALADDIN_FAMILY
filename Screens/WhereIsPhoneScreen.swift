@@ -3597,7 +3597,10 @@ struct WhereIsPhoneScreen: View {
                     Button {
                         focusTripOnLocationMap(report: preview)
                     } label: {
-                        TripEndpointMapPreview(report: preview)
+                        TripEndpointMapPreview(
+                            report: preview,
+                            showSpeedMarks: FamilyMapLiveAccess.hasDrivingInsights
+                        )
                             .frame(height: 120)
                             .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium))
                             .contentShape(RoundedRectangle(cornerRadius: CornerRadius.medium))

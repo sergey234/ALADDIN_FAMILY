@@ -110,6 +110,7 @@ enum FamilyDrivingTripLedger {
             )
             DrivingTripTrackStore.remove(tripId: tripId)
             clearMeta(tripId: tripId)
+            TripPhoneHandlingMonitor.discard(tripId: tripId)
             return nil
         }
 
@@ -119,14 +120,8 @@ enum FamilyDrivingTripLedger {
         let avgSpeed = duration > 0 ? (distanceKm / (duration / 3600.0)) : 0
         let safety = max(1.0, safetyScore(maxSpeedKmh: maxSpeedKmh) - 0.5 * Double(metrics.harshViolations.count))
         var violations: [DrivingViolation] = metrics.harshViolations
-        if maxSpeedKmh >= 120 {
-            violations.append(DrivingViolation(
-                type: .speedExceeded,
-                timestamp: metrics.maxSpeedAt ?? endedAt,
-                description: "High speed \(Int(maxSpeedKmh)) km/h",
-                severity: maxSpeedKmh >= 140 ? .high : .medium
-            ))
-        }
+        violations.append(contentsOf: TripSpeedMarks.violations(in: points))
+        violations.append(contentsOf: TripPhoneHandlingMonitor.consume(tripId: tripId))
 
         let first = points.first!
         let last = points.last!

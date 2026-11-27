@@ -1,4 +1,5 @@
 import CoreLocation
+import CoreMotion
 import Foundation
 
 /// Auto trip segment from real movement (no mandatory Start button).
@@ -54,6 +55,7 @@ enum FamilyMapAutoTripTracker {
                 clearStopped()
             }
             print("TRIP_AUTO quiet-zone pause active=\(DrivingTripTrackStore.activeTripId ?? "nil")")
+            TripPhoneHandlingMonitor.note(location: location)
             return
         }
 
@@ -91,6 +93,7 @@ enum FamilyMapAutoTripTracker {
                     memberName: member.name
                 )
                 LocationManager.shared.boostAccuracyForActiveTrip()
+                TripPhoneHandlingMonitor.begin(tripId: tripId)
                 print(
                     "TRIP_AUTO start id=\(tripId) member=\(member.id)/\(member.name) " +
                     "speed=\(Int(speedKmh)) auth=\(auth.rawValue)"
@@ -124,6 +127,9 @@ enum FamilyMapAutoTripTracker {
         }
 
         lastSample = location
+        if DrivingTripTrackStore.activeTripId != nil {
+            TripPhoneHandlingMonitor.note(location: location)
+        }
     }
 
     private static func noteStopped(at date: Date) {
@@ -174,5 +180,175 @@ enum FamilyMapAutoTripTracker {
         if n == 2 || n % 10 == 0 {
             print("TRIP_AUTO append id=\(tripId) points=\(n)")
         }
+    }
+}
+
+/// One map dot per stretch faster than 90 km/h. Not a road-sign limit.
+enum TripSpeedMarks {
+    static let thresholdKmh = 90.0
+
+    struct Hit {
+        let coordinate: CLLocationCoordinate2D
+        let at: Date
+        let kmh: Double
+    }
+
+    static func hits(in points: [DrivingRoutePoint]) -> [Hit] {
+        var stretch: [Hit] = []
+        var out: [Hit] = []
+        func flush() {
+            defer { stretch.removeAll() }
+            guard stretch.count >= 2, let peak = stretch.max(by: { $0.kmh < $1.kmh }) else { return }
+            out.append(peak)
+        }
+        for point in points {
+            guard let v = point.v, v >= 0, let t = point.t else { continue }
+            let kmh = v * 3.6
+            if kmh >= thresholdKmh {
+                stretch.append(Hit(coordinate: point.coordinate, at: t, kmh: kmh))
+            } else {
+                flush()
+            }
+        }
+        flush()
+        return out
+    }
+
+    static func violations(in points: [DrivingRoutePoint]) -> [DrivingViolation] {
+        hits(in: points).map { hit in
+            DrivingViolation(
+                type: .speedExceeded,
+                timestamp: hit.at,
+                description: "",
+                severity: hit.kmh >= 120 ? .high : .medium
+            )
+        }
+    }
+}
+
+/// Counts a phone picked up and moved during a moving trip. Does not see the open app.
+enum TripPhoneHandlingMonitor {
+    private struct Stored: Codable {
+        let t: TimeInterval
+        let lat: Double
+        let lon: Double
+    }
+
+    private static let manager = CMMotionManager()
+    private static let motionQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        queue.name = "aladdin.trip.phone"
+        return queue
+    }()
+    private static let lock = NSLock()
+    private static let storeKey = "trip_phone_handled_v1"
+    private static var tripId: String?
+    private static var speedKmh: Double = 0
+    private static var coordinate = CLLocationCoordinate2D()
+    private static var hasCoordinate = false
+    private static var handlingSince: Date?
+    private static var lastMark: Date?
+    private static var pending: [String: [Stored]] = [:]
+    private static var didLoad = false
+
+    static func begin(tripId: String) {
+        lock.lock()
+        self.tripId = tripId
+        handlingSince = nil
+        lock.unlock()
+        startMotion()
+    }
+
+    static func note(location: CLLocation) {
+        let kmh = location.speed >= 0 ? location.speed * 3.6 : 0
+        lock.lock()
+        speedKmh = kmh
+        coordinate = location.coordinate
+        hasCoordinate = true
+        if tripId == nil {
+            tripId = DrivingTripTrackStore.activeTripId
+        }
+        let shouldRun = tripId != nil
+        lock.unlock()
+        if shouldRun { startMotion() }
+    }
+
+    static func consume(tripId: String) -> [DrivingViolation] {
+        stopMotion()
+        lock.lock()
+        loadIfNeeded()
+        let rows = pending.removeValue(forKey: tripId) ?? []
+        if self.tripId == tripId { self.tripId = nil }
+        persist()
+        lock.unlock()
+        return rows.map { row in
+            DrivingViolation(
+                type: .phoneHandled,
+                timestamp: Date(timeIntervalSince1970: row.t),
+                description: "",
+                severity: .medium
+            )
+        }
+    }
+
+    static func discard(tripId: String) {
+        _ = consume(tripId: tripId)
+    }
+
+    private static func startMotion() {
+        guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+        manager.deviceMotionUpdateInterval = 0.2
+        manager.startDeviceMotionUpdates(to: motionQueue) { motion, _ in
+            guard let motion else { return }
+            let accel = motion.userAcceleration
+            let magnitude = sqrt(accel.x * accel.x + accel.y * accel.y + accel.z * accel.z)
+            let spin = motion.rotationRate
+            let rotation = sqrt(spin.x * spin.x + spin.y * spin.y + spin.z * spin.z)
+            let now = Date()
+            lock.lock()
+            defer { lock.unlock() }
+            guard let id = tripId, hasCoordinate, speedKmh >= 18 else {
+                handlingSince = nil
+                return
+            }
+            let inHand = magnitude >= 0.35 && rotation >= 1
+            if !inHand {
+                handlingSince = nil
+                return
+            }
+            if handlingSince == nil { handlingSince = now }
+            guard let since = handlingSince, now.timeIntervalSince(since) >= 1.5 else { return }
+            if let lastMark, now.timeIntervalSince(lastMark) < 60 { return }
+            lastMark = now
+            handlingSince = nil
+            loadIfNeeded()
+            pending[id, default: []].append(
+                Stored(t: now.timeIntervalSince1970, lat: coordinate.latitude, lon: coordinate.longitude)
+            )
+            persist()
+        }
+    }
+
+    private static func stopMotion() {
+        if manager.isDeviceMotionActive {
+            manager.stopDeviceMotionUpdates()
+        }
+        lock.lock()
+        handlingSince = nil
+        lock.unlock()
+    }
+
+    private static func loadIfNeeded() {
+        guard !didLoad else { return }
+        didLoad = true
+        guard let data = UserDefaults.standard.data(forKey: storeKey),
+              let decoded = try? JSONDecoder().decode([String: [Stored]].self, from: data) else { return }
+        pending = decoded
+    }
+
+    private static func persist() {
+        guard let data = try? JSONEncoder().encode(pending) else { return }
+        UserDefaults.standard.set(data, forKey: storeKey)
     }
 }

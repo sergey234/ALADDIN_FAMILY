@@ -266,6 +266,7 @@ struct DrivingViolation: Codable {
         case .harshBraking: return "Резкое торможение"
         case .harshAcceleration: return "Резкое ускорение"
         case .sharpTurn: return "Резкий поворот"
+        case .phoneHandled: return "Телефон в руках"
         }
     }
 }
@@ -275,6 +276,8 @@ enum ViolationType: String, Codable {
     case harshBraking = "harsh_braking"
     case harshAcceleration = "harsh_acceleration"
     case sharpTurn = "sharp_turn"
+    /// Phone was moved in the hand during a trip. Not which app was open.
+    case phoneHandled = "phone_handled"
 }
 
 enum ViolationSeverity: String, Codable {
@@ -1164,6 +1167,7 @@ extension DrivingViolation {
         case .harshBraking: return localizationManager.localized("driving_violation_harsh_braking")
         case .harshAcceleration: return localizationManager.localized("driving_violation_harsh_acceleration")
         case .sharpTurn: return localizationManager.localized("driving_violation_sharp_turn")
+        case .phoneHandled: return localizationManager.localized("driving_violation_phone_handled")
         }
     }
 }

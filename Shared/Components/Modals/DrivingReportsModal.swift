@@ -571,7 +571,10 @@ struct DrivingReportsModal: View {
 
             // Densitiy A / GPS track: real samples or endpoints only — never invent mid-points.
             if report.hasGPSTrack || report.hasRouteEndpoints {
-                TripEndpointMapPreview(report: DrivingTripTrackStore.mergeInto(report))
+                TripEndpointMapPreview(
+                    report: DrivingTripTrackStore.mergeInto(report),
+                    showSpeedMarks: FamilyMapLiveAccess.hasDrivingInsights
+                )
                     .frame(height: 120)
                     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium))
                     .accessibilityIdentifier(report.hasGPSTrack ? "trip_map_gps_track" : "trip_map_endpoints")
@@ -1338,7 +1341,7 @@ enum DriveIncidentKind: String, CaseIterable, Identifiable {
     }
 }
 
-/// Honest risk buckets from real violations (phone not tracked yet → always 0).
+/// Honest risk buckets from real violations. Phone counts only a handled phone, not an open app.
 struct DriveRiskCounts: Equatable {
     var phone: Int = 0
     var speed: Int = 0
@@ -1355,6 +1358,7 @@ struct DriveRiskCounts: Equatable {
                 case .harshAcceleration: c.accel += 1
                 case .harshBraking: c.brake += 1
                 case .sharpTurn: c.sharpTurn += 1
+                case .phoneHandled: c.phone += 1
                 }
             }
         }
@@ -1365,7 +1369,7 @@ struct DriveRiskCounts: Equatable {
         [.phone: phone, .speed: speed, .accel: accel, .brake: brake]
     }
 
-    var knownTotal: Int { speed + accel + brake + sharpTurn }
+    var knownTotal: Int { phone + speed + accel + brake + sharpTurn }
 
     var shortLabel: String {
         "\(speed)/\(accel)/\(brake)"
@@ -1793,9 +1797,11 @@ struct TripEndpointMapPreview: View {
     let report: DrivingReport
     /// 0…1 playhead along real samples / endpoint line.
     var progress: Double = 0
+    /// Family or Premium only. Free maps stay without speed dots.
+    var showSpeedMarks: Bool = false
 
     var body: some View {
-        TripRouteMapRepresentable(report: report, progress: progress)
+        TripRouteMapRepresentable(report: report, progress: progress, showSpeedMarks: showSpeedMarks)
             .allowsHitTesting(false)
             .accessibilityIdentifier(
                 report.hasGPSTrack ? "trip_map_gps_track_play" : "trip_map_endpoints_play"
@@ -1806,6 +1812,7 @@ struct TripEndpointMapPreview: View {
 struct TripRouteMapRepresentable: UIViewRepresentable {
     let report: DrivingReport
     var progress: Double
+    var showSpeedMarks: Bool = false
 
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView(frame: .zero)
@@ -1818,12 +1825,12 @@ struct TripRouteMapRepresentable: UIViewRepresentable {
         #if targetEnvironment(simulator)
         map.showsBuildings = false
         #endif
-        context.coordinator.apply(report: report, progress: progress, on: map)
+        context.coordinator.apply(report: report, progress: progress, showSpeedMarks: showSpeedMarks, on: map)
         return map
     }
 
     func updateUIView(_ map: MKMapView, context: Context) {
-        context.coordinator.apply(report: report, progress: progress, on: map)
+        context.coordinator.apply(report: report, progress: progress, showSpeedMarks: showSpeedMarks, on: map)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -1833,8 +1840,8 @@ struct TripRouteMapRepresentable: UIViewRepresentable {
         private var coords: [CLLocationCoordinate2D] = []
         private var playhead: TripPlayheadAnnotation?
 
-        func apply(report: DrivingReport, progress: Double, on map: MKMapView) {
-            let key = "\(report.id)-\(report.routePoints.count)-\(report.hasRouteEndpoints)"
+        func apply(report: DrivingReport, progress: Double, showSpeedMarks: Bool, on map: MKMapView) {
+            let key = "\(report.id)-\(report.routePoints.count)-\(report.hasRouteEndpoints)-\(showSpeedMarks)"
             map.delegate = self
             if appliedId != key {
                 appliedId = key
@@ -1862,6 +1869,14 @@ struct TripRouteMapRepresentable: UIViewRepresentable {
                     ann.coordinate = stop
                     ann.title = stopTitle
                     map.addAnnotation(ann)
+                }
+                if showSpeedMarks {
+                    for hit in TripSpeedMarks.hits(in: report.routePoints) {
+                        let ann = MKPointAnnotation()
+                        ann.coordinate = hit.coordinate
+                        ann.title = "speed90"
+                        map.addAnnotation(ann)
+                    }
                 }
 
                 var rect = MKMapRect.null
@@ -1930,7 +1945,10 @@ struct TripRouteMapRepresentable: UIViewRepresentable {
                 view.annotation = annotation
                 view.canShowCallout = false
                 let kind = point.title ?? ""
-                if kind == "Стоянка" || kind == "Stop" {
+                if kind == "speed90" {
+                    view.markerTintColor = UIColor(red: 0.85, green: 0.35, blue: 0.15, alpha: 1)
+                    view.glyphImage = UIImage(systemName: "speedometer")
+                } else if kind == "Стоянка" || kind == "Stop" {
                     view.markerTintColor = UIColor(red: 0.45, green: 0.28, blue: 0.85, alpha: 1)
                     view.glyphImage = UIImage(systemName: "pause.fill")
                 } else {
@@ -1981,7 +1999,11 @@ struct DrivingTripPlaybackSheet: View {
 
                     let merged = DrivingTripTrackStore.mergeInto(report)
                     if merged.hasGPSTrack || merged.hasRouteEndpoints {
-                        TripEndpointMapPreview(report: merged, progress: progress)
+                        TripEndpointMapPreview(
+                            report: merged,
+                            progress: progress,
+                            showSpeedMarks: FamilyMapLiveAccess.hasDrivingInsights
+                        )
                             .frame(height: 240)
                             .clipShape(RoundedRectangle(cornerRadius: CornerRadius.medium))
                     } else {

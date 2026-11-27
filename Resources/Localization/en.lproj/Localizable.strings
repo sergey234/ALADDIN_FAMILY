@@ -882,7 +882,7 @@
 "where_phone_setup_share_body" = "Your family will see your last location. Only your family. Turn it off anytime with the 👁 button on the map.";
 "where_phone_setup_share_cta" = "Show me to my family";
 "where_phone_family_share_toggle" = "Show me to my family";
-"where_phone_family_share_toggle_hint" = "Family sees your last location. When off, no new points are sent; the last one stays with its time. Nothing is sent inside a quiet zone.";
+"where_phone_family_share_toggle_hint" = "Your family sees your last location. When this is off, no new dots are sent. The last one stays, with its time. If the dot at home is hidden, no new dot is sent from there.";
 "family_trip_ended_push_title" = "🏁 Trip completed";
 "family_trip_ended_push_body" = "🚗 %@ · %.1f km · %d min · top %d km/h";
 "family_trip_ended_push_body_life360" = "🏁 Trip of %.1f km\n🚗 Top speed: %d km/h";
@@ -3836,9 +3836,9 @@
 "map_journal_empty" = "No moves today yet";
 "map_share_link_title" = "Location link";
 "map_share_duration" = "Expires";
-"map_privacy_zone_title" = "Quiet zone";
-"map_privacy_zone_hint" = "While you’re here, family won’t see your place on the map.";
-"map_quiet_zone_toggle" = "Quiet zone on";
+"map_privacy_zone_title" = "Precise location";
+"map_privacy_zone_hint" = "Right now your family can see where you are. Turn this on if you do not want a dot inside the room at saved places. Trips are still recorded.";
+"map_quiet_zone_toggle" = "Hide the dot at home and school";
 
 /* family_cal_* */
 "family_cal_title" = "Family calendar";
@@ -4117,8 +4117,8 @@
 "drive_inc_speed_title" = "Speed";
 "drive_inc_accel_title" = "Accel";
 "drive_inc_brake_title" = "Brake";
-"drive_inc_phone_explain" = "Phone use while driving raises risk. Counts appear when trips are recorded on device.";
-"drive_inc_speed_explain" = "High-speed risk. Until detailed trips exist we show an honest zero – no invented numbers.";
+"drive_inc_phone_explain" = "We count it when the phone was handled during a trip. We cannot see which app was open.";
+"drive_inc_speed_explain" = "A mark when our own points show 90 km/h or more. This is not a road sign.";
 "drive_inc_accel_explain" = "Harsh acceleration. When sensor trips exist, you’ll see a weekly count here.";
 "drive_inc_brake_explain" = "Harsh braking. Family-friendly explain; real events show when trips are recorded.";
 "drive_inc_explain_data_note" = "No sensor trips yet – counters stay 0. On the Driving tab tap Allow Motion & Fitness, then take a drive.";
@@ -4136,7 +4136,8 @@
 "drive_pdf_turn_col" = "Turns";
 "drive_pdf_family_total" = "Total";
 "drive_pdf_no_trips_member" = "No trips";
-"drive_pdf_phone_na" = "Phone: not counted yet";
+"drive_pdf_phone_na" = "We count the phone only when it was handled during a trip. We cannot see the app on screen.";
+"driving_violation_phone_handled" = "Phone in hand";
 "drive_pdf_empty_period" = "No trips for this period";
 /* ===== Family Safety Round2 S01–S80 (2026-11-09) ===== */
 "antifake_trust_banner" = "This is a probability estimate, not a 100% guarantee.";
@@ -4180,10 +4181,10 @@
 "family_hub_chd_15_pipeline" = "Catfishing – text and link checks";
 "family_hub_chd_16_pipeline" = "Toxic communities – reports";
 "family_hub_chd_17_pipeline" = "Online gambling – reports and limits";
-"map_privacy_zone_title" = "Quiet zone";
-"map_privacy_zone_hint" = "While you’re here, family won’t see your place on the map.";
+"map_privacy_zone_title" = "Precise location";
+"map_privacy_zone_hint" = "Right now your family can see where you are. Turn this on if you do not want a dot inside the room at saved places. Trips are still recorded.";
 "map_member_quiet_zone" = "Quiet zone · radius";
-"map_create_invisible_hat" = "Create quiet zone";
+"map_create_invisible_hat" = "Precise location";
 "day_strip_study" = "Study";
 "day_strip_screen" = "Screen";
 "pay_pains_family_strip_add" = "Add";

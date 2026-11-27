@@ -106,7 +106,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ALADDIN needs the microphone for notes and voice input.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>ALADDIN uses motion to help detect a hard fall and send a family urgent safety signal when you enable it.</string>
+	<string>ALADDIN uses motion to notice a hard impact and to tell when the phone was handled during a trip. It cannot see which app was open.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>ALADDIN Family needs photo library access to save family security photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
