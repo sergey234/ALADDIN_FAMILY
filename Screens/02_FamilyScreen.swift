@@ -1697,12 +1697,9 @@ struct FamilyScreen: View {
     private func navigateToAddOrCreateFamily() {
         HapticFeedback.impact(.medium)
         if needsCreateFamilyOnServer {
-            FamilyLocalStore.prepareCreateFamilyFlow()
-            navigationManager.navigateTo(.mainWithRegistration)
+            navigationManager.openFamilyConnect(mode: .doors)
         } else {
-            UserDefaults.standard.set(true, forKey: "admin_add_mode")
-            UserDefaults.standard.synchronize()
-            navigationManager.navigateTo(.addMemberOptions)
+            navigationManager.openFamilyConnect(mode: .full)
         }
     }
 

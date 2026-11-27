@@ -727,6 +727,10 @@ struct OnboardingAladdinLogoView: View {
 /// 👋 Onboarding Screen
 /// Экран онбординга - первое знакомство с приложением + прогрессивная регистрация
 /// Источник: стандартный паттерн iOS онбординга
+extension Notification.Name {
+    static let showOnboardingBackupRecovery = Notification.Name("showOnboardingBackupRecovery")
+}
+
 struct OnboardingScreen: View {
     // ✅ BUILD 98: Используем @State вместо @AppStorage для предотвращения конфликта с ALADDINApp
     // @AppStorage в OnboardingScreen конфликтовал с @AppStorage в ALADDINApp, вызывая рекурсию
@@ -752,10 +756,7 @@ struct OnboardingScreen: View {
     @State private var didPlayThirdStepHaptic = false
     @State private var showJoinFamily: Bool = false
     @State private var showRecovery: Bool = false
-    @State private var showRecoveryOptions = false
     @State private var showBackupRecovery = false
-    @State private var showInvitationCodeInput = false
-    @State private var showQRScanner = false
     @State private var profileImage: UIImage? = nil
     @State private var dataConsentAccepted: Bool = false
     @State private var termsConsentAccepted: Bool = false
@@ -1371,23 +1372,8 @@ struct OnboardingScreen: View {
             )
             .aladdinSheetPresentation()
         }
-        .sheet(isPresented: $showInvitationCodeInput) {
-            InvitationCodeInputModal(
-                isPresented: $showInvitationCodeInput
-            )
-            .environmentObject(navigationManager)
-            .environmentObject(localizationManager)
-            .aladdinSheetPresentation()
-        }
-        .sheet(isPresented: $showQRScanner) {
-            QRScannerModal { code in
-                // Обработка отсканированного кода
-                showQRScanner = false
-                // Можно добавить логику обработки кода
-            }
-            .environmentObject(navigationManager)
-            .environmentObject(localizationManager)
-            .aladdinSheetPresentation()
+        .onReceive(NotificationCenter.default.publisher(for: .showOnboardingBackupRecovery)) { _ in
+            showBackupRecovery = true
         }
         .sheet(isPresented: $showPrivacyPolicy) {
             PrivacyPolicyScreen()
@@ -1629,7 +1615,7 @@ struct OnboardingScreen: View {
 
                             // Восстановить доступ
                             Button(action: {
-                                showRecoveryOptions = true
+                                navigationManager.openFamilyConnect(mode: .doors, completesOnboarding: true)
                                 let impactFeedback = UIImpactFeedbackGenerator(style: .light)
                                 impactFeedback.impactOccurred()
                             }) {
@@ -1642,25 +1628,6 @@ struct OnboardingScreen: View {
                                     .cornerRadius(CornerRadius.medium)
                             }
                             .accessibilityElement(label: "Восстановить доступ", hint: "Нажмите для восстановления доступа к аккаунту")
-                            .confirmationDialog(
-                                localizationManager.localized("recovery_options_title"),
-                                isPresented: $showRecoveryOptions,
-                                titleVisibility: .visible
-                            ) {
-                                Button(localizationManager.localized("recovery_option_manual")) {
-                                    showInvitationCodeInput = true
-                                }
-
-                                Button(localizationManager.localized("recovery_option_qr")) {
-                                    showQRScanner = true
-                                }
-
-                                Button(localizationManager.localized("recovery_option_backup")) {
-                                    showBackupRecovery = true
-                                }
-
-                                Button(localizationManager.localized("common.cancel"), role: .cancel) {}
-                            }
                         }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }

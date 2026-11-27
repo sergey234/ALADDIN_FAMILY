@@ -23,6 +23,17 @@ class NavigationManager: ObservableObject {
     /// Токен из `aladdin://bind?token=` или Universal Link — подставляется на экране присоединения.
     @Published var pendingDeviceBindToken: String? = nil
 
+    /// Короткий выбор «создать или присоединиться» на экране добавления участника.
+    enum FamilyConnectMode {
+        case full
+        case doors
+    }
+
+    /// Какой вид показать на `.addMemberOptions`. Экран читает значение при появлении и сразу сбрасывает.
+    @Published var familyConnectMode: FamilyConnectMode = .full
+    /// «Восстановить» на онбординге: выбор двери завершает онбординг, назад возвращает на последнюю страницу.
+    var familyDoorCompletesOnboarding: Bool = false
+
     /// Код/QR payload приглашения в семью (`FAM-...` или JSON с `family_id`) после сканера.
     @Published var pendingFamilyInviteCode: String? = nil
     @Published var pendingFamilyInvitePayload: String? = nil
@@ -410,6 +421,13 @@ class NavigationManager: ObservableObject {
     
     // MARK: - Навигационные методы
     
+    /// Экран семьи: полный список или две двери «создать / присоединиться».
+    func openFamilyConnect(mode: FamilyConnectMode, completesOnboarding: Bool = false) {
+        familyConnectMode = mode
+        familyDoorCompletesOnboarding = completesOnboarding
+        navigateTo(.addMemberOptions)
+    }
+
     /// Переход к экрану
     func navigateTo(_ screen: ALADDINScreen) {
         let resolved = Self.resolveNavigationTarget(for: screen, navigationManager: self)

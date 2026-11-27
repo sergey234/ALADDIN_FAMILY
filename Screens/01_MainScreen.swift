@@ -934,7 +934,7 @@ struct MainScreen: View {
                                         UserDefaults.standard.set(true, forKey: "admin_add_mode")
                                         UserDefaults.standard.synchronize()
                                     }
-                                    navigationManager.navigateTo(.addMemberOptions)
+                                    navigationManager.openFamilyConnect(mode: .full)
                                 }) {
                                     Text(localizationManager.localized("main_family_add_member"))
                                         .font(.system(size: 11, weight: .bold))

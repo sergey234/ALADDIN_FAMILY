@@ -261,7 +261,7 @@ struct FamilySafeWordSetupSheet: View {
                 print("🔐 FamilySafeWord: Open family connect CTA")
                 dismiss()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    navigationManager.navigateTo(.addMemberOptions)
+                    navigationManager.openFamilyConnect(mode: .full)
                 }
             } label: {
                 Text(localizationManager.localized("family_safe_word_no_family_cta"))

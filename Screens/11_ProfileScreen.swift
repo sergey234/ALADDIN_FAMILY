@@ -712,7 +712,7 @@ struct ProfileScreen: View {
                     Button(action: {
                         HapticFeedback.impact(.medium)
                         FamilyReferralAnalytics.track(.inviteTap, parameters: ["source": "profile_family_top"])
-                        navigationManager.navigateTo(.addMemberOptions)
+                        navigationManager.openFamilyConnect(mode: .full)
                     }) {
                         profileActionCard(
                             icon: "👨‍👩‍👧‍👦",
@@ -732,6 +732,18 @@ struct ProfileScreen: View {
                         subtitle: localizationManager.localized("profile_join_family_desc")
                     )
                 }
+
+                Button(action: {
+                    HapticFeedback.impact(.medium)
+                    navigationManager.navigateTo(.qrCode)
+                }) {
+                    profileActionCard(
+                        icon: "📷",
+                        title: localizationManager.localized("profile_join_by_qr"),
+                        subtitle: localizationManager.localized("add_member_scan_qr_desc")
+                    )
+                }
+                .accessibilityIdentifier("profile_join_by_qr")
             }
             .padding(.horizontal, Spacing.screenPadding)
         }

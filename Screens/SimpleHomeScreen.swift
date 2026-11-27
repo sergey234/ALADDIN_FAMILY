@@ -827,20 +827,14 @@ struct SimpleHomeScreen: View {
             currentUserRoleFallback: UserDefaults.standard.string(forKey: "current_user_role")
         )
         if !needsCreate && canManage {
-            UserDefaults.standard.set(true, forKey: "admin_add_mode")
-            UserDefaults.standard.set(true, forKey: "family_registration_auto_start")
-            UserDefaults.standard.synchronize()
-            navigationManager.navigateTo(.mainWithRegistration)
+            navigationManager.openFamilyConnect(mode: .full)
             return
         }
         if needsCreate {
-            FamilyLocalStore.prepareCreateFamilyFlow()
-            UserDefaults.standard.set(true, forKey: "family_registration_auto_start")
-            UserDefaults.standard.synchronize()
-            navigationManager.navigateTo(.mainWithRegistration)
+            navigationManager.openFamilyConnect(mode: .doors)
             return
         }
-        navigationManager.navigateTo(.addMemberOptions)
+        navigationManager.openFamilyConnect(mode: .full)
     }
 
     /// F6: only real Screen Time report minutes — never invent.

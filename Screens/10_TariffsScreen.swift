@@ -1032,8 +1032,7 @@ struct TariffsScreen: View {
 
                         // Registration только после свеже выданного trial, если на сервере реально нет семьи.
                         if FamilyLocalStore.needsServerFamilyCreation() {
-                            FamilyLocalStore.prepareCreateFamilyFlow()
-                            navigationManager.navigateTo(.mainWithRegistration)
+                            navigationManager.openFamilyConnect(mode: .doors)
                         }
                     }
                     return

@@ -59,6 +59,23 @@ struct AddMemberOptionsScreen: View {
     @State private var showQRScanner: Bool = false
     @State private var showCodeInput: Bool = false
     @State private var showFamilyInviteShare: Bool = false
+    @State private var connectMode: NavigationManager.FamilyConnectMode = .full
+    @State private var doorStep: DoorStep = .choose
+    @State private var completesOnboarding = false
+    @State private var didCaptureConnectMode = false
+
+    private var shownMode: NavigationManager.FamilyConnectMode {
+        didCaptureConnectMode ? connectMode : navigationManager.familyConnectMode
+    }
+
+    private var shownCompletesOnboarding: Bool {
+        didCaptureConnectMode ? completesOnboarding : navigationManager.familyDoorCompletesOnboarding
+    }
+
+    private enum DoorStep {
+        case choose
+        case join
+    }
     
     // MARK: - Body
     
@@ -71,7 +88,11 @@ struct AddMemberOptionsScreen: View {
                     // Кнопка назад — отступ с учётом safe area (Dynamic Island / чёлка)
                     HStack {
                         Button(action: {
-                            navigationManager.goBack()
+                            if shownMode == .doors, doorStep == .join {
+                                doorStep = .choose
+                            } else {
+                                navigationManager.goBack()
+                            }
                         }) {
                             HStack {
                                 Image(systemName: "chevron.left")
@@ -86,6 +107,9 @@ struct AddMemberOptionsScreen: View {
                     .padding(.top, max(20, proxy.safeAreaInsets.top + 12))
                     .padding(.bottom, 8)
 
+                    if shownMode == .doors {
+                        doorChooser
+                    } else {
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(spacing: 16) {
                             // Заголовок + Limit Banner (consistent with FamilyScreen)
@@ -156,6 +180,9 @@ struct AddMemberOptionsScreen: View {
 
                             // Варианты добавления
                             VStack(spacing: 12) {
+                                if !hasExistingFamilyOnDevice {
+                                    sectionLabel("family_section_new")
+                                }
                                 // Вариант 1: новая семья ИЛИ добавление в текущую — только родитель/пожилой в ростере (QR/код ниже доступны всем для присоединения).
                                 VStack(alignment: .leading, spacing: 6) {
                                     optionButton(
@@ -228,7 +255,8 @@ struct AddMemberOptionsScreen: View {
                                     }
                                 }
 
-                                // Вариант 2: Сканировать QR-код (синий — всегда виден)
+                                // Вариант 2: присоединение к уже существующей семье
+                                sectionLabel("family_section_existing")
                                 optionButton(
                                     icon: "qrcode.viewfinder",
                                     title: localizationManager.localized("add_member_scan_qr"),
@@ -306,9 +334,13 @@ struct AddMemberOptionsScreen: View {
                     .padding(.top, 8)
                     .padding(.bottom, max(10, proxy.safeAreaInsets.bottom))
                     .accessibilityIdentifier("add_member_cancel_fixed")
+                    }
                 }
                 .id("add_member_screen_lang_\(localizationManager.currentLanguage.rawValue)")
             }
+        }
+        .onAppear {
+            captureConnectModeIfNeeded()
         }
         // ✅ FIXED: Removed all internal .fullScreenCover and .sheet to prevent "single sheet is supported" warning
         // Now uses pure NavigationManager navigation (no nested presentation)
@@ -354,8 +386,142 @@ struct AddMemberOptionsScreen: View {
         }
     }
     
+    // MARK: - Two doors
+
+    private var doorChooser: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 16) {
+                VStack(spacing: 8) {
+                    Text(localizationManager.localized(doorStep == .join ? "family_door_join_title" : "family_door_title"))
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(.white)
+                        .multilineTextAlignment(.center)
+                    Text(localizationManager.localized(doorStep == .join ? "family_door_join_desc" : "family_door_subtitle"))
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.9))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity)
+                .stormGlassCard(cornerRadius: 14)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(Color.secondaryGold.opacity(0.85), lineWidth: 1.5)
+                )
+
+                if doorStep == .choose {
+                    optionButton(
+                        icon: "plus.circle.fill",
+                        title: localizationManager.localized("add_member_create_family"),
+                        description: localizationManager.localized("add_member_create_family_desc"),
+                        color: .secondaryGold,
+                        goldAccent: true
+                    ) {
+                        commitDoorChoice {
+                            guard !isProcessingCreateFamily else { return }
+                            isProcessingCreateFamily = true
+                            FamilyLocalStore.prepareCreateFamilyFlow()
+                            UserDefaults.standard.set(true, forKey: "family_registration_auto_start")
+                            UserDefaults.standard.synchronize()
+                            navigationManager.navigateTo(.mainWithRegistration)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                isProcessingCreateFamily = false
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("family_door_create")
+
+                    optionButton(
+                        icon: "person.badge.plus",
+                        title: localizationManager.localized("family_door_join_title"),
+                        description: localizationManager.localized("family_door_join_desc"),
+                        color: Color(red: 0.35, green: 0.65, blue: 1.0)
+                    ) {
+                        doorStep = .join
+                    }
+                    .accessibilityIdentifier("family_door_join")
+                } else {
+                    optionButton(
+                        icon: "qrcode.viewfinder",
+                        title: localizationManager.localized("family_door_by_qr"),
+                        description: localizationManager.localized("add_member_scan_qr_desc"),
+                        color: Color(red: 0.35, green: 0.65, blue: 1.0)
+                    ) {
+                        commitDoorChoice {
+                            navigationManager.navigateTo(.qrCode)
+                        }
+                    }
+                    .accessibilityIdentifier("family_door_qr")
+
+                    optionButton(
+                        icon: "textformat.123",
+                        title: localizationManager.localized("family_door_by_code"),
+                        description: localizationManager.localized("add_member_enter_code_desc"),
+                        color: Color(red: 0.35, green: 0.85, blue: 0.55)
+                    ) {
+                        commitDoorChoice {
+                            navigationManager.navigateTo(.invitationCode)
+                        }
+                    }
+                    .accessibilityIdentifier("family_door_code")
+                }
+
+                if shownCompletesOnboarding, doorStep == .choose {
+                    Button(localizationManager.localized("recovery_option_backup")) {
+                        NotificationCenter.default.post(name: .showOnboardingBackupRecovery, object: nil)
+                        navigationManager.goBack()
+                    }
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(.white.opacity(0.9))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .background(Color.white.opacity(0.12))
+                    .cornerRadius(12)
+                    .accessibilityIdentifier("family_door_backup")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+    }
+
+    private func sectionLabel(_ key: String) -> some View {
+        Text(localizationManager.localized(key))
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
+    }
+
+    private func captureConnectModeIfNeeded() {
+        guard !didCaptureConnectMode else { return }
+        didCaptureConnectMode = true
+        connectMode = navigationManager.familyConnectMode
+        completesOnboarding = navigationManager.familyDoorCompletesOnboarding
+        navigationManager.familyConnectMode = .full
+        navigationManager.familyDoorCompletesOnboarding = false
+    }
+
+    private func commitDoorChoice(_ action: () -> Void) {
+        if completesOnboarding {
+            let existing = (UserDefaults.standard.string(forKey: "current_user_role") ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if existing.lowercased() != "parent" {
+                UserDefaults.standard.set("parent", forKey: "current_user_role")
+            }
+            UserDefaults.standard.set(true, forKey: AppConfig.UserDefaultsKeys.hasCompletedOnboarding)
+            navigationManager.navigationStack.removeAll { $0 == .onboarding }
+            if navigationManager.navigationStack.isEmpty {
+                navigationManager.navigationStack = [NavigationManager.homeEntryScreen()]
+            }
+        }
+        action()
+    }
+
     // MARK: - Option Button
-    
+
     private func optionButton(
         icon: String,
         title: String,
