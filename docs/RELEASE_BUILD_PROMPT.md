@@ -11,9 +11,9 @@
 App:          ai.aladdin  (ALADDIN AI)
 Team:         B3WGHSWL79  (SAUDAPAYDI)   ← НЕ 6CJVBBUGSN
 Version:      1.0.3       (= marketing / ASC iOS version, поезд уже создан в ASC)
-Build:        38          (= CFBundleVersion / upload candidate)
-PREV_BUILD:   38
-NEXT_BUILD:   39          ← подставлять ТОЛЬКО после GO на bump
+Build:        39          (= CFBundleVersion / upload candidate)
+PREV_BUILD:   39
+NEXT_BUILD:   40          ← подставлять ТОЛЬКО после GO на bump
 CURRENT_MARKETING_VERSION = 1.0.3
 Ветка:        master
 Remote:       git@github.com:sergey234/ALADDIN_FAMILY.git
@@ -24,9 +24,9 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Что | Куда смотреть | Сейчас |
 |-----|---------------|--------|
 | Version | ASC «iOS App Version» + код `MARKETING_VERSION` / `appVersion` | **1.0.3** |
-| Build | код `CFBundleVersion` / `buildNumber` | **38** |
-| Review | ASC · build **14** · 2.1 (код) + 2.5.1 (HealthKit) | ответ письмом + фикс в **15** |
-| След. Build | только после **«GO на bump»** | **39** |
+| Build | код `CFBundleVersion` / `buildNumber` | **39** |
+| Review | ASC · build **38** · 2.1 (demo QR) — ответ письмом + тот же 38; код семьи/antifake в **39** | |
+| След. Build | только после **«GO на bump»** | **40** |
 | След. Version | ASC train **1.0.3** уже создан владельцем | дальше — только по GO |
 | Push | только после **«GO на push»** | `git push origin master` → CI Archive+Upload |
 
@@ -36,14 +36,14 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 
 | Слой | Факт |
 |------|------|
-| Последний push | Version **1.0.3** · Build **36** (`2385836d`, Upload ещё ждёт GO на push для **37**) |
-| Build **35** содержимое | Life360-grade trip GPS · map avatar · place chips · (+ china storefront gate в следующем коммите) |
-| Build **34** (origin до push) | auto family trial + DeviceCheck gate · Life360 trip push/card |
+| Последний push | Version **1.0.3** · Build **38** на origin; candidate **39** локально (ждёт GO на push) |
+| Build **39** содержимое | family create/join doors · free link/QR card · phone-in-hand · precise location · Life360 copy |
+| Build **38** (ASC review) | onboarding fit + Classic default · review 2.1 demo QR |
 | CI канон | `check-secrets.yml` («Build and Upload to App Store») |
 | Зелёный релиз | **Archive + Export + Upload** все OK · Job green ≠ TF, если `altool` FAIL |
 | Урок подписи | Content Filter + Shield Action: UUID в pbx Release SPECIFIER (§4c) |
 | Урок Version | Upload 16 на **1.0.1** FAIL (train closed) → ASC **+ 1.0.2** → marketing bump → push |
-| След. Upload | candidate **38** на train **1.0.3** (38 в git, push ещё нет); дальше build — только **39** после GO на bump |
+| След. Upload | candidate **39** на train **1.0.3** (после GO на push); дальше build — только **40** после GO на bump |
 
 One-pager дня: `docs/AppStore/WAVE3_TOMORROW_TASKS_2026-10-17_RU.md`.
 Portal session: `docs/AppStore/WAVE3_PORTAL_6_TASKS_STATUS_AND_CLICKS_RU.md`.
@@ -466,8 +466,8 @@ F. TestFlight: Version 1.0.1 · Build 13
 ## 9. Актуальная пара (обновлять после каждого успешного bump)
 
 ```text
-PREV_BUILD = 38
-NEXT_BUILD = 39
+PREV_BUILD = 39
+NEXT_BUILD = 40
 CURRENT_MARKETING_VERSION = 1.0.3
 ```
 

@@ -1,6 +1,6 @@
 # ML Handoff: ASC Version + Build (ai.aladdin Path B)
 
-**Дата фиксации:** 2026-10-16 · **обновлён** 2026-11-26 (Build **38** · поезд **1.0.3**, последний push был **36**)
+**Дата фиксации:** 2026-10-16 · **обновлён** 2026-11-28 (Build **39** · поезд **1.0.3**, origin ещё на **38**)
 **Приложение:** `ai.aladdin` / ALADDIN AI (команда **B3WGHSWL79**, org SAUDAPAYDI)
 **Не путать** с личным TF `family.aladdin.ios` / team `6CJVBBUGSN` / номерами 247–248.
 
@@ -9,7 +9,7 @@
 **Карта картинок:** `docs/ML_SYSTEM_ASSET_MAP_IN_APP_2026-11-14.md`
 **Рабочий корень:** `/Users/sergejhlystov/ALADDIN_NEW/ALADDIN_NEW/mobile_apps/ALADDIN_iOS`
 **Ветка:** только `master` · **Remote:** `git@github.com:sergey234/ALADDIN_FAMILY.git`
-**CI:** `check-secrets.yml` · candidate **1.0.3 / 38** (после **GO на push** · Archive+Upload)
+**CI:** `check-secrets.yml` · candidate **1.0.3 / 39** (после **GO на push** · Archive+Upload)
 
 ---
 
@@ -18,11 +18,11 @@
 | Имя | Что это | Ключи в коде | Сейчас (канон) | В App Store Connect |
 |-----|---------|--------------|----------------|---------------------|
 | **Version** (версия приложения) | Marketing / «поезд» ASC | `MARKETING_VERSION`, `CFBundleShortVersionString`, `AppConfig.appVersion` | **1.0.3** | iOS version **1.0.3** |
-| **Build** (номер сборки) | Уникальный билд внутри version | `CFBundleVersion`, `CURRENT_PROJECT_VERSION`, `AppConfig.buildNumber` | **38** | последний push **36** на **1.0.3**; candidate **38** ещё без push |
+| **Build** (номер сборки) | Уникальный билд внутри version | `CFBundleVersion`, `CURRENT_PROJECT_VERSION`, `AppConfig.buildNumber` | **39** | origin **38**; candidate **39** ждёт GO на push |
 
-В Xcode должно читаться: **Version 1.0.3 · Build 38**.
+В Xcode должно читаться: **Version 1.0.3 · Build 39**.
 
-- Следующее поднятие **Build** (38→39): только после нового **GO на bump** build.
+- Следующее поднятие **Build** (39→40): только после нового **GO на bump** build.
 - Поднимать **Version** (1.0.1→1.0.2): только если ASC закрыл train / после approve, и только после **GO** + создания новой version в ASC.
 - **Нельзя** заливать новые Build на уже closed/approved marketing train (урок ниже).
 
@@ -33,8 +33,8 @@
 Файл: `docs/RELEASE_BUILD_PROMPT.md`
 
 ```text
-PREV_BUILD = 38
-NEXT_BUILD = 39
+PREV_BUILD = 39
+NEXT_BUILD = 40
 CURRENT_MARKETING_VERSION = 1.0.3
 ```
 
