@@ -837,8 +837,8 @@ struct OnboardingScreen: View {
 
     // ✅ НОВОЕ: Fallback тексты на случай проблем с локализацией
     private let fallbackTexts: [String: String] = [
-        "onboarding_page1_title": "Во всём мире каждый четвёртый взрослый за год отдаёт деньги мошенникам.",
-        "onboarding_page1_desc": "ALADDIN защищает семью от основных угроз в интернете.",
+        "onboarding_page1_title": "За год больше половины взрослых сталкиваются с мошенниками.",
+        "onboarding_page1_desc": "По оценке Global Anti-Scam Alliance (GASA), мировые потери людей - более 400 млрд $ в год. ALADDIN помогает семье распознать мошенников.",
         "onboarding_page2_title": "Ваш персональный агент безопасности",
         "onboarding_page2_desc": "Охраняем вашу семью круглосуточно. Несколько уровней защиты ⭐⭐⭐⭐⭐",
         "onboarding_page3_title": "Родительский контроль",
@@ -847,8 +847,8 @@ struct OnboardingScreen: View {
         "onboarding_page4_desc": "ALADDIN замечает угрозы и предупреждает заранее. Учится и становится точнее.",
         "onboarding_page5_title": "Родительский контроль",
         "onboarding_page5_desc": "Опасные сайты, казино и взрослые сайты закрыты для детей.",
-        "onboarding_page6_title": "Где семья",
-        "onboarding_page6_desc": "На карте видно, где кто. Сообщим, когда ребёнок дома, в школе, у друзей или на секции. По поездке покажем время, путь, откуда человек выехал и куда доехал.",
+        "onboarding_page6_title": "Если на дороге или в пути что-то случилось с близкими - семье нужно знать сразу.",
+        "onboarding_page6_desc": "ALADDIN держит семью на карте и оповестит близких об экстренных ситуациях в пути. Например об аварии. По поездке покажем время, путь, откуда человек выехал и куда доехал. Сообщим, когда ребёнок дома, в школе, у друзей или на секции.",
         "onboarding_page7_title": "Антифейк",
         "onboarding_page7_desc": "Просят код из смс? Можно проверить звонок, новости, сообщения, видео, голос, смс, текст и ссылки.",
         "onboarding_page8_title": "Присоединяйтесь к ALADDIN!",
@@ -869,8 +869,8 @@ struct OnboardingScreen: View {
     ]
 
     private let fallbackTextsEnglish: [String: String] = [
-        "onboarding_page1_title": "Around the world, one in four adults loses money to scammers each year.",
-        "onboarding_page1_desc": "ALADDIN protects the family from the main threats on the internet.",
+        "onboarding_page1_title": "Each year, more than half of adults encounter scammers.",
+        "onboarding_page1_desc": "According to the Global Anti-Scam Alliance (GASA), people’s global losses exceed $400 billion a year. ALADDIN helps the family spot scammers.",
         "onboarding_page2_title": "Your personal security assistant",
         "onboarding_page2_desc": "We protect your family around the clock. Several layers of protection ⭐⭐⭐⭐⭐",
         "onboarding_page3_title": "Parental control",
@@ -879,8 +879,8 @@ struct OnboardingScreen: View {
         "onboarding_page4_desc": "ALADDIN spots threats and warns you early. It learns and gets better.",
         "onboarding_page5_title": "Parental control",
         "onboarding_page5_desc": "Dangerous sites, casinos, and adult sites are closed for children.",
-        "onboarding_page6_title": "Where the family is",
-        "onboarding_page6_desc": "The map shows where everyone is. We'll let you know when a child is home, at school, with friends, or at a club. For a trip we'll show the time, the route, where the person left, and where they arrived.",
+        "onboarding_page6_title": "If something happens to loved ones on the road or on the way - the family needs to know at once.",
+        "onboarding_page6_desc": "ALADDIN keeps the family on the map and will alert relatives to emergencies on the way. For example a crash. For a trip we show time, the route, where the person left, and where they arrived. We’ll let you know when a child is home, at school, with friends, or at a club.",
         "onboarding_page7_title": "Antifake",
         "onboarding_page7_desc": "Asking for a code by text? You can check a call, the news, a message, a video, a voice, an SMS, a text, and links.",
         "onboarding_page8_title": "Join ALADDIN!",
@@ -1775,22 +1775,33 @@ struct OnboardingScreen: View {
         .padding(.bottom, extraBottom + 4)
     }
 
-    /// Одна и та же нижняя колонка на каждой странице истории, сразу над точками.
+    /// Нижняя колонка над точками. Круг не трогаем здесь.
+    /// Отступ сверху - от круга; снизу - до точек/CTA. Перенос только по словам, не по слогам.
     private func onboardingStoryText(title: String, description: String) -> some View {
-        VStack(spacing: Spacing.s) {
+        let longCopy = title.count + description.count > 160
+        let titleSize = longCopy
+            ? (UIScreen.main.bounds.width < 375 ? 20 : 22)
+            : OnboardingReadableLayout.titleFontSize
+        let bodySize = longCopy ? 17 : OnboardingReadableLayout.bodyFontSize
+        return VStack(spacing: Spacing.s) {
             Text(title)
-                .font(.system(size: OnboardingReadableLayout.titleFontSize, weight: .bold, design: .serif))
+                .font(.system(size: titleSize, weight: .bold, design: .serif))
                 .foregroundColor(Color.textPrimary)
                 .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .allowsTightening(false)
                 .fixedSize(horizontal: false, vertical: true)
             Text(description)
-                .font(.system(size: OnboardingReadableLayout.bodyFontSize, weight: .regular))
+                .font(.system(size: bodySize, weight: .regular))
                 .foregroundColor(Color.textSecondary)
                 .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .allowsTightening(false)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Spacing.screenPadding)
-        .padding(.bottom, Spacing.s)
+        .padding(.top, Spacing.s)
+        .padding(.bottom, Spacing.m)
         .frame(maxWidth: .infinity)
     }
 

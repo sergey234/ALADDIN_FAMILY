@@ -39,8 +39,8 @@
 "onboarding_continue_hint" = "Go to the next onboarding step";
 "onboarding_start" = "Get Started";
 "onboarding_start_hint" = "Finish onboarding and open the app";
-"onboarding_page1_title" = "Around the world, one in four adults loses money to scammers each year.";
-"onboarding_page1_desc" = "ALADDIN protects the family from the main threats on the internet.";
+"onboarding_page1_title" = "Each year, more than half of adults encounter scammers.";
+"onboarding_page1_desc" = "According to the Global Anti-Scam Alliance (GASA), people’s global losses exceed $400 billion a year. ALADDIN helps the family spot scammers.";
 "onboarding_page2_title" = "Your personal security agent";
 "onboarding_page2_desc" = "We protect your family around the clock. Several layers of protection ⭐⭐⭐⭐⭐";
 "onboarding_page3_title" = "Parental control";
@@ -49,8 +49,8 @@
 "onboarding_page4_desc" = "ALADDIN spots threats and warns you early. It learns and gets better.";
 "onboarding_page5_title" = "Parental control";
 "onboarding_page5_desc" = "Dangerous sites, casinos, and adult sites are closed for children.";
-"onboarding_page6_title" = "Where the family is";
-"onboarding_page6_desc" = "The map shows where everyone is. We'll let you know when a child is home, at school, with friends, or at a club. For a trip we'll show the time, the route, where the person left, and where they arrived.";
+"onboarding_page6_title" = "If something happens to loved ones on the road or on the way - the family needs to know at once.";
+"onboarding_page6_desc" = "ALADDIN keeps the family on the map and will alert relatives to emergencies on the way. For example a crash. For a trip we show time, the route, where the person left, and where they arrived. We’ll let you know when a child is home, at school, with friends, or at a club.";
 "onboarding_page7_title" = "Antifake";
 "onboarding_page7_desc" = "Asking for a code by text? You can check a call, the news, a message, a video, a voice, an SMS, a text, and links.";
 "onboarding_page8_title" = "Join ALADDIN!";
