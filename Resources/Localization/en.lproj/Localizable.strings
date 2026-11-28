@@ -62,7 +62,7 @@
 "onboarding_terms_consent" = "I agree to the Terms of Service";
 "onboarding_have_code" = "App Store code";
 "onboarding_have_code_hint" = "Step-by-step: how to redeem a code in the App Store";
-"onboarding_recover" = "RECOVER";
+"onboarding_recover" = "I already have a family";
 "child_content_retry_accessibility_hint" = "Retry loading child content";
 "parent_dashboard_open_unified_limits_hint" = "Opens the unified daily limits screen";
 "parent_dashboard_report_export_csv_hint" = "Saves the report as a spreadsheet";
@@ -1445,14 +1445,14 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 "crash_detection_monitoring_active" = "Monitoring active";
-"crash_detection_crash_detected" = "Crash detected!";
+"crash_detection_crash_detected" = "This looks like a crash";
 "crash_detection_countdown" = "We’ll tell your family in %d sec";
 "crash_detection_cancel" = "Cancel";
 "crash_detection_call_112" = "Call 112";
 "crash_detection_family_silence_hint" = "If you don’t respond, we’ll message your family. “I’m fine” cancels.";
 "crash_alert_title" = "Was this a crash?";
 "crash_alert_call_services_question" = "If you stay silent, your family gets an alert. You can cancel.";
-"crash_alert_false_positive_warning" = "False alerts happen – tap “I’m fine” if you’re OK.";
+"crash_alert_false_positive_warning" = "If you are fine, tap “I’m OK”.";
 "crash_alert_im_ok" = "I’m fine";
 "crash_alert_cancel" = "Cancel";
 "crash_alert_call_112" = "Call 112";
@@ -2885,7 +2885,7 @@
 "geofence_adult_share_body" = "Family sees when you’re at a place or you’ve left. In a quiet zone we do not send your point to the family.";
 /* L16 teen — Always screen */
 "geofence_always_title" = "Location access when the app is closed";
-"geofence_always_body" = "So your family can see that you’ve arrived or left, and so your map point stays fresh when ALADDIN is closed, allow location while the app is closed (Apple’s prompt). A route appears when you are moving, not while you simply stay home. In a quiet zone we do not send your point to the family. Only your ALADDIN family can see your place. We do not sell it. Turn location off fully: iPhone Settings → ALADDIN.";
+"geofence_always_body" = "Family sees arrived/left and a fresh point even when ALADDIN is closed. In a quiet zone we don’t send the point. Place is only for your family.";
 "geofence_always_teen_body" = "Parents in your ALADDIN family can see your place on the map and arrived/left alerts if you allow location (including when the app is closed). A route appears when you are moving. In a quiet zone we do not show your point. This is for family safety. Turn location off fully in phone Settings.";
 "geofence_always_button" = "Open Settings";
 "geofence_always_button_allow" = "Allow access while the app is closed";
@@ -3017,7 +3017,7 @@
 
 /* ProdQA S06 parental custom sites */
 "parental_custom_sites_title" = "Your blocked sites";
-"parental_custom_sites_subtitle" = "Add a site – it will be blocked for the child in Safari.";
+"parental_custom_sites_subtitle" = "Add a site - it will not open in the child’s Safari.";
 "parental_custom_sites_placeholder" = "e.g. example.com";
 "parental_custom_sites_add" = "Add";
 "parental_custom_sites_empty" = "No custom sites yet – you can add some.";
@@ -3254,13 +3254,13 @@
 "pay_pains_child_pause_sheet_title" = "Pause for your child";
 "pay_pains_child_pause_on" = "Turn pause on";
 "pay_pains_child_pause_off" = "Turn pause off";
-"pay_pains_child_pause_hint" = "Apps and sites will lock on your child’s phone. The lock stays even if ALADDIN is closed.";
+"pay_pains_child_pause_hint" = "Apps and sites will lock on the child’s phone.";
 "pay_pains_child_pause_status_on" = "Pause is on";
 "pay_pains_child_pause_status_off" = "Pause is off";
 "pay_pains_child_pause_saving" = "Saving…";
 "pay_pains_child_pause_error" = "Could not save. Check the connection and try again.";
 "pay_pains_child_sites_title" = "Sites";
-"pay_pains_child_sites_subtitle" = "What they can open";
+"pay_pains_child_sites_subtitle" = "What the child may open";
 "pay_pains_child_limit_title" = "Time limit";
 "pay_pains_child_limit_subtitle" = "How long they can use the phone";
 "pay_pains_child_quiet_minutes_hint" = "Also here: bedtime, rewards, and minutes.";
@@ -3268,11 +3268,11 @@
 "pay_pains_child_bedtime_title" = "Bedtime";
 "pay_pains_child_bedtime_subtitle" = "When the phone locks";
 "pay_pains_child_reward_title" = "Reward";
-"pay_pains_child_reward_subtitle" = "Give or take";
+"pay_pains_child_reward_subtitle" = "Add or take away";
 "pay_pains_child_minutes_title" = "Minutes";
-"pay_pains_child_minutes_subtitle" = "Time in games";
+"pay_pains_child_minutes_subtitle" = "Time on the phone";
 "pay_pains_child_screen_title" = "Child's screen";
-"pay_pains_child_screen_subtitle" = "Games and their world";
+"pay_pains_child_screen_subtitle" = "Child mode on their phone";
 "pay_pains_auth_headline" = "Family under protection";
 "pay_pains_auth_or" = "or";
 "pay_pains_auth_add_family" = "+ Add family";
@@ -3352,12 +3352,12 @@
 "screen_time_child_setup_done" = "Done. Usage will appear for the parent after the child uses apps.";
 "screen_time_unavailable_in_build" = "System Screen Time is unavailable in this App Store build.";
 "screen_time_parent_open_on_child" = "Open ALADDIN on the child’s iPhone and set up Screen Time";
-"screen_time_stats_stale" = "No fresh usage data (older than 6 hours)";
+"screen_time_stats_stale" = "Data is older than 6 hours. Open ALADDIN on the child’s phone.";
 "app_limits_token_hint" = "Minute limits are saved here. Linking apps to Screen Time is done on the child’s iPhone.";
 "app_limits_token_bound" = "Linked to Screen Time";
 "screen_time_device_row_title" = "Screen Time";
 "screen_time_device_unavailable_build" = "Screen Time: off in this App Store build until Device QA";
-"screen_time_device_needs_auth" = "Screen Time: permission is needed on the child's phone";
+"screen_time_device_needs_auth" = "Screen Time: on the child’s phone open ALADDIN → allow Screen Time.";
 "screen_time_device_active" = "Screen Time is on";
 "screen_time_device_active_fmt" = "Screen: %@ / %@";
 "screen_time_device_no_data" = "Screen Time: no data yet";
@@ -3449,7 +3449,7 @@
 
 /* WAVE3 cap-F3 Safari vs system filter honesty */
 "parental_filter_safari_honesty" = "Filtering works in Safari (Content Blocker) today. It does not cover other apps.";
-"parental_filter_system_gated" = "System-wide filter for all apps is being prepared.";
+"parental_filter_system_gated" = "Filter for all apps soon.";
 "parental_filter_system_available" = "System-wide filter for all apps: parent rules apply beyond Safari when the extension is active.";
 "system_filter_toggle_title" = "System filter";
 "system_filter_toggle_footer" = "An iPhone permission, not Safari. Does not work in Simulator.";
@@ -3715,7 +3715,7 @@
 "map_hub_subscription_body" = "ALADDIN Family plan. See the plans.";
 "map_hub_safety_title" = "Family safety";
 "map_hub_safety_body" = "SOS and crash confirmation will appear here.";
-"map_hub_events_next_body" = "The full calendar will arrive in an update. This section stays.";
+"map_hub_events_next_body" = "Events soon. In progress.";
 "map_hub_subscription_cta" = "Open ALADDIN plans";
 "map_hub_safety_open_settings" = "Crash detection settings";
 "map_hub_safety_contacts_fmt" = "Emergency contacts: %d";
@@ -3850,9 +3850,9 @@
 
 /* map_soon_* */
 "map_soon_pet_title" = "Pets nearby";
-"map_soon_pet_body" = "Coming soon!";
+"map_soon_pet_body" = "Pets on the map soon. In progress.";
 "map_soon_tile_title" = "Tags";
-"map_soon_tile_body" = "Coming soon: item and pet tags on the map.";
+"map_soon_tile_body" = "Items on the map soon.";
 "map_soon_evac_title" = "Roadside help";
 "map_soon_evac_body" = "Coming soon. For now: emergency services and your contacts.";
 "map_soon_ok" = "Got it";
@@ -3878,7 +3878,7 @@
 "sos_edu_release_title" = "Release the button to silently notify family members and emergency contacts";
 "sos_edu_release_cta" = "Got it";
 "asc_tip_driving_reports_dismiss" = "Dismiss";
-"sos_hold_hint" = "Hold for SOS";
+"sos_hold_hint" = "Hold ~3 sec. We’ll message the family.";
 "sos_countdown" = "Cancel · %d";
 "sos_sent_family" = "Family got the alert";
 "crash_confirm_title" = "Was this a crash?";
@@ -3959,7 +3959,7 @@
 "pet_type_cat" = "Cat";
 "pet_type_other" = "Other";
 "where_phone_pets_hero_title" = "Family pets";
-"where_phone_pets_hero_body" = "Profile and reminders on this iPhone. Live map pin coming soon!";
+"where_phone_pets_hero_body" = "Pets on the map soon. In progress.";
 "pet_add_photo_title" = "Add a photo of your pet";
 "pet_add_photo_cta" = "Add photo";
 "pet_skip" = "Skip";
@@ -4140,7 +4140,7 @@
 "driving_violation_phone_handled" = "Phone in hand";
 "drive_pdf_empty_period" = "No trips for this period";
 /* ===== Family Safety Round2 S01–S80 (2026-11-09) ===== */
-"antifake_trust_banner" = "This is a probability estimate, not a 100% guarantee.";
+"antifake_trust_banner" = "This is the AI system’s probability estimate, not a 100% guarantee.";
 "antifake_trust_banner_more" = "More";
 "antifake_verdict_disclaimer" = "";
 "antifake_quick_voice_title" = "Quick voice check (30 sec)";
@@ -4349,7 +4349,7 @@
 "tariffs_trial_button" = "Start free trial";
 "tariffs_trial_features_1" = "Full access to all features";
 "tariffs_trial_features_3" = "AI assistant without limits";
-"tariffs_trial_features_4" = "Advanced family protection";
+"tariffs_trial_features_4" = "Family map, scam check, and child tools";
 "tariffs_trial_features_5" = "14 days of free testing";
 "tariffs_trial_period" = "14 days free";
 "tariffs_website_info" = "🌐 Use activation code to activate subscription.";
@@ -4434,7 +4434,7 @@
 "drive_weekly_stats_max_na" = "No data";
 
 /* Policy A — Antifake App Trial access (pre-prod 2026-11-16) */
-"antifake_premium_gate_honest_body" = "Scam Check is available during the trial and on Family and Premium. We do not show a result without a real check.";
+"antifake_premium_gate_honest_body" = "Live check - on the 14-day trial or any paid plan.";
 "faq_antifake_apple_limits_answer" = "ALADDIN checks text, links, audio, and video only when you tap Check or share via Share.\n\nWe do not listen to every call in the background. The system does not allow it. We do not hang up for you, and we do not intercept FaceTime or messengers.\n\nCall labels apply only to numbers from a checked list, not to every unknown number.\n\nOn aladdin-ai.ru the check is available during the trial or on Family and Premium. A file can be up to 25 MB.\n\nThe result is an estimate: looks fake, unclear, or looks real. It is not a lawyer's opinion.";
 
 /* L360 stage 3 — family growth nudge (FamilyGrowthNudgeScheduler) */
@@ -4531,13 +4531,18 @@
 "add_member_scan_qr_desc" = "The family already exists. Point the camera at the invite code.";
 "add_member_enter_code" = "Join by code";
 "add_member_enter_code_desc" = "The family already exists. Enter the code they sent you.";
-"antifake_premium_required_title" = "Premium needed";
-"antifake_premium_gate_no_demo" = "There are no sample results here. Only a real check.";
-"antifake_premium_locked_tabs_title" = "Premium unlocks these tabs:";
-"antifake_premium_locked_tab_hint" = "Available on Premium";
+"antifake_premium_required_title" = "A plan is needed";
+"antifake_premium_gate_no_demo" = "We only show a live check.";
+"antifake_premium_locked_tabs_title" = "Closed for now. Opens on a paid plan:";
+"antifake_premium_locked_tab_hint" = "On a paid plan";
 "family_title" = "Family";
 "family_chat_error_upload_insecure_url" = "Could not send the file. Please try again.";
 "location_error_significant_change_unavailable" = "Background location is not available on this iPhone.";
 "screen_time_device_unavailable_build" = "Screen Time is not available in this version yet.";
 "screen_time_fc_need_extension" = "Screen Time is not available in this version yet.";
 "screen_time_unavailable_in_build" = "Screen Time is not available in this version yet.";
+
+"companion_usage_msg_limit_title" = "Free hero messages are used up!";
+"companion_usage_msg_limit_body" = "Get any paid subscription for unlimited heroes.";
+"companion_error_usage_limit" = "Free hero messages are used up! Get any paid subscription for unlimited heroes.";
+"antifake_premium_required_body" = "On a paid plan";

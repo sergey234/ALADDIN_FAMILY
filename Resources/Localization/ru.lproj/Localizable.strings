@@ -55,14 +55,14 @@
 "onboarding_page7_desc" = "Просят код из смс? Можно проверить звонок, новости, сообщения, видео, голос, смс, текст и ссылки.";
 "onboarding_page8_title" = "Присоединяйтесь к ALADDIN!";
 "onboarding_page8_desc" = "Спокойствие близких – бесценно. Защита начинается сегодня!";
-"onboarding_data_collection_info" = "Правовая информация!";
+"onboarding_data_collection_info" = "Правовая информация";
 "onboarding_privacy_policy_link" = "Политика конфиденциальности";
 "onboarding_data_consent" = "Я согласен с обработкой данных";
 "onboarding_terms_of_service_link" = "Пользовательское соглашение";
 "onboarding_terms_consent" = "Я принимаю пользовательское соглашение";
 "onboarding_have_code" = "Код App Store";
 "onboarding_have_code_hint" = "Пошагово: как активировать код в App Store";
-"onboarding_recover" = "ВОССТАНОВИТЬ";
+"onboarding_recover" = "У меня уже есть семья";
 "child_content_retry_accessibility_hint" = "Повторить загрузку контента";
 "parent_dashboard_open_unified_limits_hint" = "Открывает единый экран дневных лимитов";
 "parent_dashboard_report_export_csv_hint" = "Сохраняет отчёт таблицей";
@@ -1552,14 +1552,14 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 "crash_detection_monitoring_active" = "Мониторинг активен";
-"crash_detection_crash_detected" = "Обнаружена авария!";
+"crash_detection_crash_detected" = "Похоже на аварию";
 "crash_detection_countdown" = "Сообщим семье через %d сек";
 "crash_detection_cancel" = "Отменить";
 "crash_detection_call_112" = "Вызвать 112";
 "crash_detection_family_silence_hint" = "Если не ответите – напишем семье. «Всё в порядке» – отменяет.";
 "crash_alert_title" = "Это авария?";
 "crash_alert_call_services_question" = "Если молчать – семья получит сигнал. Можно отменить.";
-"crash_alert_false_positive_warning" = "Ложные срабатывания бывают – нажмите «Всё в порядке», если всё хорошо.";
+"crash_alert_false_positive_warning" = "Если всё хорошо - нажмите «Всё в порядке».";
 "crash_alert_im_ok" = "Всё в порядке";
 "crash_alert_cancel" = "Отмена";
 "crash_alert_call_112" = "Вызвать 112";
@@ -2773,7 +2773,7 @@
 "geofence_adult_share_body" = "Родные видят: я на месте или ушёл(а). В тихой зоне точку семье не отправляем.";
 /* L16 teen — экран Always */
 "geofence_always_title" = "Доступ к месту, когда приложение закрыто";
-"geofence_always_body" = "Чтобы семья видела, что вы на месте или ушли, и чтобы точка на карте была свежей, когда ALADDIN закрыт, нужен доступ к месту при закрытом приложении (запрос Apple). Маршрут появляется при движении, не когда вы просто дома. В тихой зоне точку семье не отправляем. Место видят только члены вашей семьи. Мы его не продаём. Полностью отключить: Настройки iPhone → ALADDIN.";
+"geofence_always_body" = "Семья видит «пришёл / ушёл» и свежую точку, даже когда ALADDIN закрыт. В тихой зоне точку не шлём. Место только для вашей семьи.";
 "geofence_always_teen_body" = "Родители в семье ALADDIN могут видеть ваше место на карте и сигналы «пришёл / ушёл», если разрешите доступ к месту (в том числе когда приложение закрыто). Маршрут при движении. В тихой зоне точку не показываем. Это для безопасности семьи. Полностью отключить в настройках телефона.";
 "geofence_always_button" = "Открыть Настройки";
 "geofence_always_button_allow" = "Разрешить доступ при закрытом приложении";
@@ -2904,7 +2904,7 @@
 
 /* ProdQA S06 parental custom sites */
 "parental_custom_sites_title" = "Свои сайты для блокировки";
-"parental_custom_sites_subtitle" = "Добавьте сайт – он перестанет открываться у ребёнка в Safari.";
+"parental_custom_sites_subtitle" = "Добавьте сайт - в Safari у ребёнка он не откроется.";
 "parental_custom_sites_placeholder" = "например: example.com";
 "parental_custom_sites_add" = "Добавить";
 "parental_custom_sites_empty" = "Пока нет своих сайтов – можно добавить.";
@@ -3111,13 +3111,13 @@
 "pay_pains_child_pause_sheet_title" = "Пауза для ребёнка";
 "pay_pains_child_pause_on" = "Включить паузу";
 "pay_pains_child_pause_off" = "Снять паузу";
-"pay_pains_child_pause_hint" = "Приложения и сайты закроются на телефоне ребёнка. Замок останется, даже если ALADDIN закрыт.";
+"pay_pains_child_pause_hint" = "На телефоне ребёнка закроются приложения и сайты.";
 "pay_pains_child_pause_status_on" = "Пауза включена";
 "pay_pains_child_pause_status_off" = "Пауза выключена";
 "pay_pains_child_pause_saving" = "Сохраняем…";
 "pay_pains_child_pause_error" = "Не удалось сохранить. Проверьте связь и попробуйте ещё раз.";
 "pay_pains_child_sites_title" = "Сайты";
-"pay_pains_child_sites_subtitle" = "Что можно открывать";
+"pay_pains_child_sites_subtitle" = "Что ребёнку можно открывать";
 "pay_pains_child_limit_title" = "Лимит";
 "pay_pains_child_limit_subtitle" = "Сколько времени в телефоне";
 "pay_pains_child_quiet_minutes_hint" = "Здесь же: время сна, награды и минуты.";
@@ -3125,11 +3125,11 @@
 "pay_pains_child_bedtime_title" = "Время сна";
 "pay_pains_child_bedtime_subtitle" = "С какого часа телефон закрыт";
 "pay_pains_child_reward_title" = "Награда";
-"pay_pains_child_reward_subtitle" = "Дать или списать";
+"pay_pains_child_reward_subtitle" = "Начислить или забрать";
 "pay_pains_child_minutes_title" = "Минуты";
-"pay_pains_child_minutes_subtitle" = "Сколько играл";
+"pay_pains_child_minutes_subtitle" = "Сколько был в телефоне";
 "pay_pains_child_screen_title" = "Экран ребёнка";
-"pay_pains_child_screen_subtitle" = "Игра и детский мир";
+"pay_pains_child_screen_subtitle" = "Детский режим на его телефоне";
 "pay_pains_auth_headline" = "Семья под защитой";
 "pay_pains_auth_or" = "или";
 "pay_pains_auth_add_family" = "+ Добавить семью";
@@ -3209,12 +3209,12 @@
 "screen_time_child_setup_done" = "Готово. Данные появятся у родителя после использования приложений.";
 "screen_time_unavailable_in_build" = "Системный Screen Time недоступен в этой сборке App Store.";
 "screen_time_parent_open_on_child" = "Откройте ALADDIN на телефоне ребёнка и настройте экранное время";
-"screen_time_stats_stale" = "Нет свежих данных об использовании (старше 6 часов)";
+"screen_time_stats_stale" = "Данные старше 6 часов. Откройте ALADDIN на телефоне ребёнка.";
 "app_limits_token_hint" = "Лимиты минут сохраняются здесь. Привязка к приложениям Экранного времени делается на iPhone ребёнка.";
 "app_limits_token_bound" = "Привязано к Экранному времени";
 "screen_time_device_row_title" = "Экранное время";
 "screen_time_device_unavailable_build" = "Screen Time: в этой сборке App Store выключен до Device QA";
-"screen_time_device_needs_auth" = "Экранное время: нужно разрешение на телефоне ребёнка";
+"screen_time_device_needs_auth" = "Экранное время: на телефоне ребёнка откройте ALADDIN → разрешите Экранное время.";
 "screen_time_device_active" = "Экранное время включено";
 "screen_time_device_active_fmt" = "Экран: %@ / %@";
 "screen_time_device_no_data" = "Экранное время: пока нет данных";
@@ -3306,7 +3306,7 @@
 
 /* WAVE3 cap-F3 Safari vs system filter honesty */
 "parental_filter_safari_honesty" = "Сейчас фильтр работает в Safari (Content Blocker). Другие приложения Safari не закрывает.";
-"parental_filter_system_gated" = "Системный фильтр для всех приложений готовится.";
+"parental_filter_system_gated" = "Фильтр во всех приложениях скоро.";
 "parental_filter_system_available" = "Системный фильтр для всех приложений: правила родителя применяются шире Safari, когда расширение активно.";
 "system_filter_toggle_title" = "Системный фильтр";
 "system_filter_toggle_footer" = "Это разрешение iPhone, не Safari. На симуляторе не работает.";
@@ -3572,7 +3572,7 @@
 "map_hub_subscription_body" = "Семейный тариф ALADDIN. Посмотрите планы.";
 "map_hub_safety_title" = "Безопасность семьи";
 "map_hub_safety_body" = "SOS и подтверждение аварии появятся здесь.";
-"map_hub_events_next_body" = "Полный календарь появится в обновлении. Раздел уже на месте.";
+"map_hub_events_next_body" = "События скоро. В процессе.";
 "map_hub_subscription_cta" = "Открыть тарифы ALADDIN";
 "map_hub_safety_open_settings" = "Настройки обнаружения аварии";
 "map_hub_safety_contacts_fmt" = "Экстренные контакты: %d";
@@ -3707,9 +3707,9 @@
 
 /* map_soon_* */
 "map_soon_pet_title" = "Питомцы рядом";
-"map_soon_pet_body" = "В скором времени!";
+"map_soon_pet_body" = "Питомцы скоро на карте. В процессе.";
 "map_soon_tile_title" = "Метки";
-"map_soon_tile_body" = "Скоро: метки вещей и питомцев на карте.";
+"map_soon_tile_body" = "Вещи скоро на карте.";
 "map_soon_evac_title" = "Помощь на дороге";
 "map_soon_evac_body" = "В скором времени. Сейчас: 112 и ваши контакты.";
 "map_soon_ok" = "Понятно";
@@ -3735,7 +3735,7 @@
 "sos_edu_release_title" = "Отпустите кнопку, чтобы беззвучно оповестить членов семьи и экстренные контакты";
 "sos_edu_release_cta" = "Понятно";
 "asc_tip_driving_reports_dismiss" = "Скрыть";
-"sos_hold_hint" = "Удерживайте для SOS";
+"sos_hold_hint" = "Удержите ~3 сек. Напишем семье.";
 "sos_countdown" = "Отмена · %d";
 "sos_sent_family" = "Семья получила сигнал";
 "crash_confirm_title" = "Это авария?";
@@ -3816,7 +3816,7 @@
 "pet_type_cat" = "Кошка";
 "pet_type_other" = "Другой";
 "where_phone_pets_hero_title" = "Питомцы семьи";
-"where_phone_pets_hero_body" = "Профиль и напоминания на этом iPhone. Живая метка на карте в скором времени!";
+"where_phone_pets_hero_body" = "Питомцы скоро на карте. В процессе.";
 "pet_add_photo_title" = "Добавьте фото питомца";
 "pet_add_photo_cta" = "Добавить фото";
 "pet_skip" = "Пропустить";
@@ -3997,7 +3997,7 @@
 "driving_violation_phone_handled" = "Телефон в руках";
 "drive_pdf_empty_period" = "Нет поездок за этот период";
 /* ===== Family Safety Round2 S01–S80 (2026-11-09) ===== */
-"antifake_trust_banner" = "Это оценка вероятности, не 100% гарантия.";
+"antifake_trust_banner" = "Это оценка вероятности ИИ-системы, не 100% гарантия.";
 "antifake_trust_banner_more" = "Подробнее";
 "antifake_verdict_disclaimer" = "";
 "antifake_quick_voice_title" = "Быстрая проверка голоса (30 сек)";
@@ -4178,7 +4178,7 @@
 "tariffs_trial_button" = "Начать пробный период";
 "tariffs_trial_features_1" = "Полный доступ ко всем функциям";
 "tariffs_trial_features_3" = "AI помощник без ограничений";
-"tariffs_trial_features_4" = "Расширенная защита семьи";
+"tariffs_trial_features_4" = "Карта семьи, проверка на обман и ребёнок";
 "tariffs_trial_features_5" = "14 дней бесплатного тестирования";
 "tariffs_trial_period" = "14 дней бесплатно";
 "tariffs_website_info" = "🌐 Для активации подписки используйте код активации.";
@@ -4323,7 +4323,7 @@
 "ai_categories_action_block" = "Блокировать";
 
 /* Policy A — Antifake App Trial access (pre-prod 2026-11-16) */
-"antifake_premium_gate_honest_body" = "Проверка на обман доступна в пробный период, а также на тарифах Семейный и Премиум. Без настоящей проверки результат не показываем.";
+"antifake_premium_gate_honest_body" = "Живая проверка - в пробном на 14 дней или на любом платном тарифе.";
 "faq_antifake_apple_limits_answer" = "ALADDIN проверяет текст, ссылки, аудио и видео только когда вы сами нажимаете «Проверить» или делитесь через «Поделиться».\n\nМы не слушаем все звонки в фоне. Система это запрещает. Не кладём трубку сами и не перехватываем FaceTime или мессенджеры.\n\nМетки на звонках только для номеров из проверенного списка, не для всех незнакомых.\n\nНа сайте aladdin-ai.ru проверка доступна в пробный период или на тарифах Семейный и Премиум. Файл не больше 25 МБ.\n\nРезультат это оценка: похоже на подделку, неясно или похоже на подлинное. Это не заключение юриста.";
 
 /* L360 stage 3 — family growth nudge (FamilyGrowthNudgeScheduler) */
@@ -4420,13 +4420,18 @@
 "add_member_scan_qr_desc" = "Семья уже есть. Наведите камеру на код приглашения.";
 "add_member_enter_code" = "Присоединиться по коду";
 "add_member_enter_code_desc" = "Семья уже есть. Введите код, который вам прислали.";
-"antifake_premium_required_title" = "Нужен Премиум";
-"antifake_premium_gate_no_demo" = "Здесь нет примеров. Только настоящая проверка.";
-"antifake_premium_locked_tabs_title" = "На Премиум откроются вкладки:";
-"antifake_premium_locked_tab_hint" = "Доступно на Премиум";
+"antifake_premium_required_title" = "Нужен тариф";
+"antifake_premium_gate_no_demo" = "Показываем только живую проверку.";
+"antifake_premium_locked_tabs_title" = "Пока закрыто. Откроется на платном тарифе:";
+"antifake_premium_locked_tab_hint" = "На платном тарифе";
 "family_title" = "Семья";
 "family_chat_error_upload_insecure_url" = "Не получилось отправить файл. Попробуйте ещё раз.";
 "location_error_significant_change_unavailable" = "Фоновое определение места недоступно на этом iPhone.";
 "screen_time_device_unavailable_build" = "Экранное время пока недоступно в этой версии.";
 "screen_time_fc_need_extension" = "Экранное время пока недоступно в этой версии.";
 "screen_time_unavailable_in_build" = "Экранное время пока недоступно в этой версии.";
+
+"companion_usage_msg_limit_title" = "Бесплатные сообщения закончились для героев!";
+"companion_usage_msg_limit_body" = "Оформите любую платную подписку на их безлимит.";
+"companion_error_usage_limit" = "Бесплатные сообщения закончились для героев! Оформите любую платную подписку на их безлимит.";
+"antifake_premium_required_body" = "На платном тарифе";
