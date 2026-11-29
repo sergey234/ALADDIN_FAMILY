@@ -728,6 +728,17 @@ final class SubscriptionManager: ObservableObject {
         logger.business("📈 Resource usage updated: \(resource.rawValue) +\(amount)")
     }
 
+    /// Future trial end from any SSOT source (status / JWT trialInfo / cached trial_end).
+    /// Used so Main never paints «Бесплатный» while trial_end is still ahead.
+    private var resolvedActiveTrialEndDate: Date? {
+        let now = Date()
+        var ends: [Date] = []
+        if let t = trialStatus, t.endDate > now { ends.append(t.endDate) }
+        if let t = currentSubscription?.trialInfo, t.endDate > now { ends.append(t.endDate) }
+        if let end = ssotTrialEndDate, end > now { ends.append(end) }
+        return ends.max()
+    }
+
     /// 🎯 Get current subscription level
     func getCurrentLevel() -> SubscriptionLevel {
         let subLevel = currentSubscription?.level
@@ -742,17 +753,14 @@ final class SubscriptionManager: ObservableObject {
             return t
         }
 
-        if let trial = trialStatus, trial.isActive {
-            return .trial
-        }
-        // QA-T01: SSOT trial_end in the future → never effective free/Basic.
-        if let end = ssotTrialEndDate, end > Date() {
+        // QA-T01 / plan 2026-11-29: any future trial_end → «Пробный», even if plan=free.
+        if resolvedActiveTrialEndDate != nil {
             return .trial
         }
         // После `/api/subscription/cancel` снимок `currentSubscription` уже `free`, а JWT может ещё
         // содержать старый `subscription_level` (trial) до перевыпуска токена — иначе UI показывает
         // «Пробный» и зелёный градиент при выборе «Базовый» (см. TRIAL_TARIFF_PIPELINE: plan=free, effective=trial).
-        if currentSubscription?.level == .free, trialStatus?.isActive != true {
+        if currentSubscription?.level == .free {
             // Soft hold: no trusted trial_end yet and status sync not finished → not Basic.
             if isTariffDisplayPending {
                 return .trial
@@ -866,8 +874,9 @@ final class SubscriptionManager: ObservableObject {
             quotaUsed = max(localCount, familyQuotaSnapshot.used)
         }
         let trialDays: Int? = {
-            guard level == .trial, let trial = trialStatus, trial.isActive else { return nil }
-            return max(0, trial.daysRemaining)
+            guard level == .trial, let end = resolvedActiveTrialEndDate else { return nil }
+            let days = Calendar.current.dateComponents([.day], from: Date(), to: end).day ?? 0
+            return max(0, days)
         }()
         return EffectiveFamilyDisplay(
             level: level,
@@ -1928,6 +1937,13 @@ final class SubscriptionManager: ObservableObject {
             _ = AccountRegistrationDateStore.captureIfNeeded(trial.startDate)
             persistSubscriptionExpiresAtIso(trial.endDate)
         }
+        // Free without live trial: drop stale «до …» left from previous trial/paid (avoids Free + Dec date).
+        let hasLiveTrial = (status.trialInfo?.isActive == true)
+            || (trialStatus?.isActive == true)
+            || (ssotTrialEndDate.map { $0 > Date() } ?? false)
+        if status.level == .free, !hasLiveTrial, status.expiresAt == nil {
+            UserDefaults.standard.removeObject(forKey: "subscription_expires_at_iso")
+        }
         logger.business("📊 Subscription updated: \(status.level)")
 
         // Paid upgrade: снять leftover trial, иначе слоты/цвет могут остаться на trial.
@@ -2384,6 +2400,7 @@ final class SubscriptionManager: ObservableObject {
         deleteFromKeychain(key: trialKey)
         deleteFromKeychain(key: trialOwnerUidKey)
         UserDefaults.standard.removeObject(forKey: Self.recoverableTrialEndEpochKey)
+        UserDefaults.standard.removeObject(forKey: "subscription_expires_at_iso")
         if currentSubscription == nil || currentSubscription?.level == .trial {
             updateSubscriptionStatus(createSubscriptionStatus(
                 level: .free,

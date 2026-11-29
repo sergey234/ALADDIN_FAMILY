@@ -1454,187 +1454,182 @@ struct OnboardingScreen: View {
                 .accessibilityLabel("Страница \(currentPage + 1) из \(totalTabCount)")
             }
 
-            // Индикаторы страниц
-            if !shownPages.isEmpty {
-                HStack(spacing: Spacing.sm) {
-                    ForEach(0..<totalTabCount, id: \.self) { index in
-                        Circle()
-                            .fill(currentPage == index ? Color.primaryBlue : Color.textSecondary.opacity(0.3))
-                            .frame(width: currentPage == index ? 12 : 8, height: currentPage == index ? 12 : 8)
-                            .animation(.easeInOut(duration: 0.22), value: currentPage)
-                            .accessibilityLabel(currentPage == index ? "Текущая страница \(index + 1)" : "Страница \(index + 1)")
+            // На финале точки/Начать/legal внутри ScrollView страницы (один столбец).
+            // На остальных — прежний лёгкий низ под TabView.
+            if !shownPages.isEmpty, !isFinalOnboardingPage {
+                onboardingPageIndicators(compact: false)
+                onboardingBottomChrome(includeFinalExtras: false)
+                    .padding(.horizontal, Spacing.screenPadding)
+                    .padding(.bottom, Spacing.l)
+            }
+        }
+    }
+
+    /// Точки страниц (общие для истории и финала).
+    private func onboardingPageIndicators(compact: Bool) -> some View {
+        HStack(spacing: Spacing.sm) {
+            ForEach(0..<totalTabCount, id: \.self) { index in
+                Circle()
+                    .fill(currentPage == index ? Color.primaryBlue : Color.textSecondary.opacity(0.3))
+                    .frame(width: currentPage == index ? 12 : 8, height: currentPage == index ? 12 : 8)
+                    .animation(.easeInOut(duration: 0.22), value: currentPage)
+                    .accessibilityLabel(currentPage == index ? "Текущая страница \(index + 1)" : "Страница \(index + 1)")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            Capsule()
+                .fill(Color.black.opacity(colorScheme == .dark ? 0.48 : 0.28))
+        )
+        .padding(.vertical, compact ? Spacing.s : Spacing.l)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Индикаторы страниц")
+    }
+
+    /// Язык / Продолжить / Начать + на финале legal и две кнопки. Логика та же.
+    private func onboardingBottomChrome(includeFinalExtras: Bool) -> some View {
+        VStack(spacing: includeFinalExtras ? Spacing.s : Spacing.m) {
+            Button(action: advanceOrFinishOnboarding) {
+                Group {
+                    if currentPage == 0 {
+                        Text(languageStepContinueTitle(for: selectedLanguageForOnboarding))
+                    } else if currentPage < lastTabIndex {
+                        Text(safeLocalized("onboarding_continue"))
+                    } else {
+                        Text(safeLocalized("onboarding_start"))
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .font(.buttonText)
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
                 .background(
-                    Capsule()
-                        .fill(Color.black.opacity(colorScheme == .dark ? 0.48 : 0.28))
+                    LinearGradient(
+                        colors: isFinalOnboardingPage && !finalRequiredConsentsAccepted
+                            ? [Color.gray, Color.gray]
+                            : [Color.primaryBlue, Color.secondaryBlue],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
                 )
-                .padding(.vertical, isFinalOnboardingPage ? Spacing.s : Spacing.l)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Индикаторы страниц")
+                .cornerRadius(CornerRadius.large)
             }
+            .disabled(isFinalOnboardingPage && !finalRequiredConsentsAccepted)
+            .accessibilityElement(
+                label: currentPage == 0
+                    ? languageStepContinueTitle(for: selectedLanguageForOnboarding)
+                    : (currentPage < lastTabIndex ? safeLocalized("onboarding_continue") : safeLocalized("onboarding_start")),
+                hint: currentPage == 0
+                    ? safeLocalized("onboarding_continue_hint")
+                    : (currentPage < lastTabIndex ? safeLocalized("onboarding_continue_hint") : safeLocalized("onboarding_start_hint"))
+            )
 
-            // Кнопки (на последнем слайде показываем дополнительные)
-            VStack(spacing: isFinalOnboardingPage ? Spacing.s : Spacing.m) {
-                    // Основная кнопка
+            if includeFinalExtras {
+                OnboardingOB07LegalBlock(
+                    dataConsentAccepted: $dataConsentAccepted,
+                    termsConsentAccepted: $termsConsentAccepted,
+                    dataCollectionInfo: safeLocalized("onboarding_data_collection_info"),
+                    privacyPolicyLink: safeLocalized("onboarding_privacy_policy_link"),
+                    dataConsentLabel: safeLocalized("onboarding_data_consent"),
+                    termsOfServiceLink: safeLocalized("onboarding_terms_of_service_link"),
+                    termsConsentLabel: safeLocalized("onboarding_terms_consent"),
+                    onPrivacyPolicy: { showPrivacyPolicy = true },
+                    onTermsOfService: { showTermsOfService = true }
+                )
+                .padding(.top, Spacing.xs)
+
+                HStack(spacing: Spacing.m) {
                     Button(action: {
-                        if currentPage == 0 {
-                            localizationManager.changeLanguage(to: selectedLanguageForOnboarding)
-                            UserDefaults.standard.set(true, forKey: AppConfig.UserDefaultsKeys.hasChosenLanguageOnce)
-                            UserDefaults.standard.synchronize()
-                            // Страницы собираются через safeLocalized → currentLanguage; до этого шага был язык системы/дефолт.
-                            loadPages()
-                            withAnimation(.easeInOut(duration: 0.22)) {
-                                currentPage = 1
-                            }
-                            HapticFeedback.selection()
-                            return
-                        }
-                        if currentPage < lastTabIndex {
-                            withAnimation(.easeInOut(duration: 0.22)) {
-                                currentPage += 1
-                            }
-                            HapticFeedback.selection()
-                            return
-                        }
-                        if isFinalOnboardingPage {
-                            guard finalRequiredConsentsAccepted else {
-                                HapticFeedback.notification(.warning)
-                                return
-                            }
-                            // ✅ Начать регистрацию - сохраняем статус и переходим через NavigationManager
-                            // Сохраняем подтверждение обязательных документов раздельно
-                            let now = Date()
-                            UserDefaults.standard.set(dataConsentAccepted, forKey: "onboarding_privacy_policy_accepted")
-                            UserDefaults.standard.set(termsConsentAccepted, forKey: "onboarding_terms_of_service_accepted")
-                            UserDefaults.standard.set(dataConsentAccepted, forKey: "personal_data_consent_accepted")
-                            UserDefaults.standard.set(now, forKey: "onboarding_privacy_policy_accepted_at")
-                            UserDefaults.standard.set(now, forKey: "onboarding_terms_of_service_accepted_at")
-                            UserDefaults.standard.set("1.0", forKey: "onboarding_privacy_policy_version")
-                            UserDefaults.standard.set("1.0", forKey: "onboarding_terms_of_service_version")
-
-                            AnalyticsManager.shared.trackOnboardingStep(currentPage, action: "complete")
-                            
-                            // ✅ BUILD 98: Устанавливаем hasCompletedOnboarding асинхронно для предотвращения рекурсии
-                            hasCompletedOnboarding = true
-                            markPrimaryUserRoleParentIfUnset()
-                            Task { @MainActor in
-                                UserDefaults.standard.set(true, forKey: AppConfig.UserDefaultsKeys.hasCompletedOnboarding)
-                            }
-
-                            // Не путать «нет регистрации» с «демо» при уже валидном JWT
-                            if TokenValidator.hasUsableAPISession {
-                                print("✅ OnboardingScreen: Онбординг завершён, активная сессия — переход на главный")
-                            } else {
-                                print("ℹ️ OnboardingScreen: Онбординг завершён без JWT — локальный режим до регистрации")
-                            }
-
-                            PendingAuthTokenStore.clearDeviceBindToken()
-                            navigationManager.pendingDeviceBindToken = nil
-                            navigationManager.navigateToHomeEntry(reason: "onboarding.finish")
-                            print("✅ OnboardingScreen: Онбординг завершён, вход = \(navigationManager.currentScreen.rawValue)")
-                        }
+                        let impactFeedback = UIImpactFeedbackGenerator(style: .light)
+                        impactFeedback.impactOccurred()
+                        showAppStoreRedeemHelp = true
                     }) {
-                        Group {
-                            if currentPage == 0 {
-                                Text(languageStepContinueTitle(for: selectedLanguageForOnboarding))
-                            } else if currentPage < lastTabIndex {
-                                Text(safeLocalized("onboarding_continue"))
-                            } else {
-                                Text(safeLocalized("onboarding_start"))
-                            }
-                        }
-                            .font(.buttonText)
-                            .foregroundColor(.white)
+                        Text(safeLocalized("onboarding_have_code"))
+                            .font(.caption)
+                            .foregroundColor(.secondaryGold)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                            .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(
-                                LinearGradient(
-                                    colors: isFinalOnboardingPage && !finalRequiredConsentsAccepted
-                                        ? [Color.gray, Color.gray]
-                                        : [Color.primaryBlue, Color.secondaryBlue],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .cornerRadius(CornerRadius.large)
+                            .frame(height: 44)
+                            .background(Color.secondaryGold.opacity(0.15))
+                            .cornerRadius(CornerRadius.medium)
                     }
-                    .disabled(isFinalOnboardingPage && !finalRequiredConsentsAccepted)
                     .accessibilityElement(
-                        label: currentPage == 0
-                            ? languageStepContinueTitle(for: selectedLanguageForOnboarding)
-                            : (currentPage < lastTabIndex ? safeLocalized("onboarding_continue") : safeLocalized("onboarding_start")),
-                        hint: currentPage == 0
-                            ? safeLocalized("onboarding_continue_hint")
-                            : (currentPage < lastTabIndex ? safeLocalized("onboarding_continue_hint") : safeLocalized("onboarding_start_hint"))
+                        label: safeLocalized("onboarding_have_code"),
+                        hint: safeLocalized("onboarding_have_code_hint")
                     )
 
-                    // Информация о данных и согласие на последней странице
-                    if isFinalOnboardingPage {
-                        OnboardingOB07LegalBlock(
-                            dataConsentAccepted: $dataConsentAccepted,
-                            termsConsentAccepted: $termsConsentAccepted,
-                            dataCollectionInfo: safeLocalized("onboarding_data_collection_info"),
-                            privacyPolicyLink: safeLocalized("onboarding_privacy_policy_link"),
-                            dataConsentLabel: safeLocalized("onboarding_data_consent"),
-                            termsOfServiceLink: safeLocalized("onboarding_terms_of_service_link"),
-                            termsConsentLabel: safeLocalized("onboarding_terms_consent"),
-                            onPrivacyPolicy: { showPrivacyPolicy = true },
-                            onTermsOfService: { showTermsOfService = true }
-                        )
-                        .padding(.top, Spacing.xs)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    Button(action: {
+                        navigationManager.openFamilyConnect(mode: .doors, completesOnboarding: true)
+                        let impactFeedback = UIImpactFeedbackGenerator(style: .light)
+                        impactFeedback.impactOccurred()
+                    }) {
+                        Text(safeLocalized("onboarding_recover"))
+                            .font(.caption)
+                            .foregroundColor(.primaryBlue)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(Color.primaryBlue.opacity(0.15))
+                            .cornerRadius(CornerRadius.medium)
                     }
-
-                    // Дополнительные кнопки на последнем слайде
-                    if isFinalOnboardingPage {
-                        HStack(spacing: Spacing.m) {
-                            // Friend promo codes from ASC → App Store “Activate / Redeem code” (not in-app offer sheet).
-                            Button(action: {
-                                let impactFeedback = UIImpactFeedbackGenerator(style: .light)
-                                impactFeedback.impactOccurred()
-                                showAppStoreRedeemHelp = true
-                            }) {
-                                Text(safeLocalized("onboarding_have_code"))
-                                    .font(.caption)
-                                    .foregroundColor(.secondaryGold)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.7)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 44)
-                                    .background(Color.secondaryGold.opacity(0.15))
-                                    .cornerRadius(CornerRadius.medium)
-                            }
-                            .accessibilityElement(
-                                label: safeLocalized("onboarding_have_code"),
-                                hint: safeLocalized("onboarding_have_code_hint")
-                            )
-
-                            // Восстановить доступ
-                            Button(action: {
-                                navigationManager.openFamilyConnect(mode: .doors, completesOnboarding: true)
-                                let impactFeedback = UIImpactFeedbackGenerator(style: .light)
-                                impactFeedback.impactOccurred()
-                            }) {
-                                Text(safeLocalized("onboarding_recover"))
-                                    .font(.caption)
-                                    .foregroundColor(.primaryBlue)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 44)
-                                    .background(Color.primaryBlue.opacity(0.15))
-                                    .cornerRadius(CornerRadius.medium)
-                            }
-                            .accessibilityElement(label: "Восстановить доступ", hint: "Нажмите для восстановления доступа к аккаунту")
-                        }
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
+                    .accessibilityElement(label: "Восстановить доступ", hint: "Нажмите для восстановления доступа к аккаунту")
                 }
-                .padding(.horizontal, Spacing.screenPadding)
-                .padding(.bottom, Spacing.l)
+            }
         }
+    }
+
+    private func advanceOrFinishOnboarding() {
+        if currentPage == 0 {
+            localizationManager.changeLanguage(to: selectedLanguageForOnboarding)
+            UserDefaults.standard.set(true, forKey: AppConfig.UserDefaultsKeys.hasChosenLanguageOnce)
+            UserDefaults.standard.synchronize()
+            loadPages()
+            withAnimation(.easeInOut(duration: 0.22)) {
+                currentPage = 1
+            }
+            HapticFeedback.selection()
+            return
+        }
+        if currentPage < lastTabIndex {
+            withAnimation(.easeInOut(duration: 0.22)) {
+                currentPage += 1
+            }
+            HapticFeedback.selection()
+            return
+        }
+        guard finalRequiredConsentsAccepted else {
+            HapticFeedback.notification(.warning)
+            return
+        }
+        let now = Date()
+        UserDefaults.standard.set(dataConsentAccepted, forKey: "onboarding_privacy_policy_accepted")
+        UserDefaults.standard.set(termsConsentAccepted, forKey: "onboarding_terms_of_service_accepted")
+        UserDefaults.standard.set(dataConsentAccepted, forKey: "personal_data_consent_accepted")
+        UserDefaults.standard.set(now, forKey: "onboarding_privacy_policy_accepted_at")
+        UserDefaults.standard.set(now, forKey: "onboarding_terms_of_service_accepted_at")
+        UserDefaults.standard.set("1.0", forKey: "onboarding_privacy_policy_version")
+        UserDefaults.standard.set("1.0", forKey: "onboarding_terms_of_service_version")
+
+        AnalyticsManager.shared.trackOnboardingStep(currentPage, action: "complete")
+
+        hasCompletedOnboarding = true
+        markPrimaryUserRoleParentIfUnset()
+        Task { @MainActor in
+            UserDefaults.standard.set(true, forKey: AppConfig.UserDefaultsKeys.hasCompletedOnboarding)
+        }
+
+        if TokenValidator.hasUsableAPISession {
+            print("✅ OnboardingScreen: Онбординг завершён, активная сессия — переход на главный")
+        } else {
+            print("ℹ️ OnboardingScreen: Онбординг завершён без JWT — локальный режим до регистрации")
+        }
+
+        PendingAuthTokenStore.clearDeviceBindToken()
+        navigationManager.pendingDeviceBindToken = nil
+        navigationManager.navigateToHomeEntry(reason: "onboarding.finish")
+        print("✅ OnboardingScreen: Онбординг завершён, вход = \(navigationManager.currentScreen.rawValue)")
     }
 
 
@@ -1805,26 +1800,55 @@ struct OnboardingScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Одна колонка на всех страницах, включая финал. Круг сжимается, текст остаётся целиком.
+    /// История: круг под высоту. Финал: один ScrollView-столбец (круги→текст→точки→Начать→legal→кнопки), как Aladdin start.
     private func onboardingPage(_ page: OnboardingScreen.OnboardingPage, tabIndex _: Int, contentIndex _: Int, isActiveTab _: Bool) -> some View {
         let key = storyHeightKey(page.story)
+        let isFinal = page.story == .final
         return GeometryReader { geo in
             let textHeight = onboardingTextHeights[key] ?? 260
-            let diameter = OnboardingCircleSpec.forStory(page.story).map {
-                fittedStoryDiameter(height: geo.size.height, textHeight: textHeight, spec: $0)
-            } ?? 0
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                if let spec = OnboardingCircleSpec.forStory(page.story), diameter > 1 {
-                    storyCircles(spec, diameter: diameter, containerWidth: geo.size.width)
+            let diameter: CGFloat = {
+                guard let spec = OnboardingCircleSpec.forStory(page.story) else { return 0 }
+                if isFinal {
+                    return min(270, max(200, geo.size.width - 48))
                 }
-                onboardingStoryText(title: page.title, description: page.description)
-                    .background(
-                        GeometryReader { proxy in
-                            Color.clear.preference(key: OnboardingTextHeightKey.self, value: proxy.size.height)
+                return fittedStoryDiameter(height: geo.size.height, textHeight: textHeight, spec: spec)
+            }()
+
+            Group {
+                if isFinal {
+                    ScrollView(.vertical, showsIndicators: true) {
+                        VStack(spacing: 0) {
+                            if let spec = OnboardingCircleSpec.forStory(page.story), diameter > 1 {
+                                storyCircles(spec, diameter: diameter, containerWidth: geo.size.width)
+                            }
+                            onboardingStoryText(title: page.title, description: page.description)
+                                .background(
+                                    GeometryReader { proxy in
+                                        Color.clear.preference(key: OnboardingTextHeightKey.self, value: proxy.size.height)
+                                    }
+                                )
+                            onboardingPageIndicators(compact: true)
+                            onboardingBottomChrome(includeFinalExtras: true)
+                                .padding(.horizontal, Spacing.screenPadding)
+                                .padding(.bottom, Spacing.l)
                         }
-                    )
-                Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        if let spec = OnboardingCircleSpec.forStory(page.story), diameter > 1 {
+                            storyCircles(spec, diameter: diameter, containerWidth: geo.size.width)
+                        }
+                        onboardingStoryText(title: page.title, description: page.description)
+                            .background(
+                                GeometryReader { proxy in
+                                    Color.clear.preference(key: OnboardingTextHeightKey.self, value: proxy.size.height)
+                                }
+                            )
+                        Spacer(minLength: 0)
+                    }
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .onPreferenceChange(OnboardingTextHeightKey.self) { newValue in

@@ -894,7 +894,9 @@ struct MainScreen: View {
                                 // Device QA 2026-11-15: removed visible «QA: цвет trial · slots SSOT» —
                                 // debug-only noise on green family card (slots still via SSOT internally).
 
-                                if let expirationText = cachedExpirationText {
+                                // Не показываем «до …» на чистом Бесплатном (stale ISO от старого trial).
+                                if familyDisplayBody.level != .free,
+                                   let expirationText = cachedExpirationText {
                                     Text("\(localizationManager.localized("main_family_subscription_valid_until")) \(expirationText)")
                                         .font(.system(size: 9))
                                         .foregroundColor(.black)

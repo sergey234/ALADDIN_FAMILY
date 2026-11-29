@@ -216,9 +216,13 @@ struct LanguageSettingsScreen: View {
             showProfileButton: false,
             showListButton: false,
             onBack: {
-                // ✅ ИСПРАВЛЕНИЕ: Просто закрываем sheet и возвращаемся на SettingsScreen
-                // Не вызываем switchToMainScreen(), чтобы не перенаправлять на онбординг
-                dismiss()
+                // Меню «три линии» / NavigationManager → goBack;
+                // sheet поверх Settings → dismiss.
+                if navigationManager.currentScreen == .languageSettings {
+                    navigationManager.goBackToPreviousScreen(reason: "LanguageSettings.onBack")
+                } else {
+                    dismiss()
+                }
             }
         )
         .accessibilityElement(children: .combine)

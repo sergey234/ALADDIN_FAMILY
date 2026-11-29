@@ -28,9 +28,13 @@ struct TermsOfServiceScreen: View {
                     showProfileButton: false,
                     showListButton: false,
                     onBack: {
-                        // ✅ ИСПРАВЛЕНО: Правильная навигация назад для sheet
-                        // dismiss() закрывает sheet и возвращает на предыдущий экран
-                        dismiss()
+                        // Меню «три линии» / NavigationManager push → goBack;
+                        // sheet (онбординг и др.) → dismiss.
+                        if navigationManager.currentScreen == .termsOfService {
+                            navigationManager.goBackToPreviousScreen(reason: "TermsOfService.onBack")
+                        } else {
+                            dismiss()
+                        }
                     }
                 )
                 
