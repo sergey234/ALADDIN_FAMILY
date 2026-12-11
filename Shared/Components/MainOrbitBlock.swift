@@ -164,19 +164,20 @@ struct MainOrbitBlock: View {
     private func restOffset(for index: Int, count: Int) -> CGSize {
         guard count > 0 else { return .zero }
         // Start from top (-90° in standard math / 12 o'clock), clockwise.
-        let angle = (-.pi / 2) + (2 * .pi * Double(index) / Double(count))
+        // Keep Double throughout — CGFloat×Darwin.cos is ambiguous on CI Xcode.
+        let angle = (-Double.pi / 2) + (2 * Double.pi * Double(index) / Double(count))
         let r = Double(Self.doorRadius)
-        return CGSize(width: r * cos(angle), height: r * sin(angle))
+        return CGSize(width: r * Darwin.cos(angle), height: r * Darwin.sin(angle))
     }
 
     private func rotatedOffset(rest: CGSize, degrees: Double) -> CGSize {
-        let extra = degrees * .pi / 180
+        let extra = degrees * Double.pi / 180
         guard abs(extra) > 0.0001 else { return rest }
-        let radius = hypot(rest.width, rest.height)
+        let radius = hypot(Double(rest.width), Double(rest.height))
         guard radius > 1 else { return rest }
-        let base = atan2(rest.height, rest.width)
+        let base = atan2(Double(rest.height), Double(rest.width))
         let a = base + extra
-        return CGSize(width: radius * cos(a), height: radius * sin(a))
+        return CGSize(width: radius * Darwin.cos(a), height: radius * Darwin.sin(a))
     }
 
     private var orbitDragGesture: some Gesture {
