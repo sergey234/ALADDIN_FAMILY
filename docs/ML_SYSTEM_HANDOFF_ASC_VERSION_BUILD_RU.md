@@ -18,7 +18,7 @@
 | Имя | Что это | Ключи в коде | Сейчас (канон) | В App Store Connect |
 |-----|---------|--------------|----------------|---------------------|
 | **Version** (версия приложения) | Marketing / «поезд» ASC | `MARKETING_VERSION`, `CFBundleShortVersionString`, `AppConfig.appVersion` | **1.0.3** | iOS version **1.0.3** |
-| **Build** (номер сборки) | Уникальный билд внутри version | `CFBundleVersion`, `CURRENT_PROJECT_VERSION`, `AppConfig.buildNumber` | **40** | candidate **40** на train **1.0.3** |
+| **Build** (номер сборки) | Уникальный билд внутри version | `CFBundleVersion`, `CURRENT_PROJECT_VERSION`, `AppConfig.buildNumber` | **41** | candidate **41** на train **1.0.3** |
 
 В Xcode должно читаться: **Version 1.0.3 · Build 40**.
 
@@ -33,8 +33,8 @@
 Файл: `docs/RELEASE_BUILD_PROMPT.md`
 
 ```text
-PREV_BUILD = 40
-NEXT_BUILD = 41
+PREV_BUILD = 41
+NEXT_BUILD = 42
 CURRENT_MARKETING_VERSION = 1.0.3
 ```
 

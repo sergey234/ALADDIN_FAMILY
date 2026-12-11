@@ -83,9 +83,12 @@ class DrivingReportsViewModel: ObservableObject {
         var remote: [DrivingReport] = []
         do {
             let apiPeriod = (normalizedPeriod == "today") ? "week" : normalizedPeriod
-            remote = try await withCheckedThrowingContinuation { continuation in
-                apiService.getDrivingReports(userId: userId, period: apiPeriod) { result in
-                    continuation.resume(with: result)
+            // Q8/Q11: 12s timeout — spinner must not hang forever; fall back to local ledger.
+            remote = try await withTimeout(seconds: 12) {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[DrivingReport], Error>) in
+                    self.apiService.getDrivingReports(userId: userId, period: apiPeriod) { result in
+                        continuation.resume(with: result)
+                    }
                 }
             }
             if normalizedPeriod == "today" {
@@ -100,7 +103,7 @@ class DrivingReportsViewModel: ObservableObject {
             if case .unauthorized = networkError {
                 print("⚠️ DrivingReportsViewModel: unauthorized — local ledger only")
             } else {
-                print("⚠️ DrivingReportsViewModel: remote load failed: \(networkError.localizedDescription)")
+                print("⚠️ DrivingReportsViewModel: remote load failed/timeout: \(networkError.localizedDescription)")
             }
         }
 
@@ -225,6 +228,19 @@ class DrivingReportsViewModel: ObservableObject {
                     errorMessage = String(format: errorFormat, networkError.localizedDescription)
                 }
             }
+        }
+    }
+
+    private func withTimeout<T>(seconds: Double, operation: @escaping () async throws -> T) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask { try await operation() }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                throw NetworkError.timeout
+            }
+            let result = try await group.next()!
+            group.cancelAll()
+            return result
         }
     }
 }

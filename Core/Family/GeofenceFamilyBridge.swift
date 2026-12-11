@@ -4,6 +4,9 @@ import Foundation
 enum GeofenceFamilyBridge {
     private static let throttleSeconds: TimeInterval = 30 * 60
     private static let throttlePrefix = "geofence_family_bridge_throttle_v1_"
+    private static let localBannerPrefix = "geofence_local_banner_throttle_v1_"
+    /// Local UN banner: 10 min per place+direction (anti-jitter spam).
+    private static let localBannerSeconds: TimeInterval = 10 * 60
     private static let apiThrottlePrefix = "geofence_family_api_throttle_v1_"
     /// Dedicated APNs path: shorter than chat soft (5 min) so parent gets timely alert.
     private static let apiThrottleSeconds: TimeInterval = 5 * 60
@@ -21,6 +24,22 @@ enum GeofenceFamilyBridge {
             return false
         }
         defaults.set(now.timeIntervalSince1970, forKey: throttleKey)
+        return true
+    }
+
+    /// Q10/Q12: local banner throttle (separate from chat soft / API).
+    static func shouldLocalBanner(
+        regionId: String,
+        isArrival: Bool,
+        now: Date = Date(),
+        defaults: UserDefaults = .standard
+    ) -> Bool {
+        let key = "\(localBannerPrefix)\(regionId)_\(isArrival ? "in" : "out")"
+        let last = defaults.double(forKey: key)
+        if last > 0, now.timeIntervalSince1970 - last < localBannerSeconds {
+            return false
+        }
+        defaults.set(now.timeIntervalSince1970, forKey: key)
         return true
     }
 
@@ -56,6 +75,55 @@ enum GeofenceFamilyBridge {
                 localization: localization,
                 api: service
             )
+        }
+    }
+
+    /// Phase C — trip ended: family chat soft path + APNs API (MAIN deploy for `/trip-event`).
+    @MainActor
+    static func notifyParentsTripEndedIfNeeded(
+        report: DrivingReport,
+        displayName: String,
+        localization: LocalizationManager = .shared,
+        api: APIService? = nil
+    ) {
+        let throttleKey = "family_trip_parent_push_\(report.id)"
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: throttleKey) { return }
+        defaults.set(true, forKey: throttleKey)
+
+        let km = report.distance
+        let vmax = Int(report.maxSpeed.rounded())
+        let chat = String(
+            format: localization.localized("family_trip_ended_family_chat"),
+            displayName,
+            km,
+            vmax
+        )
+        let service = api ?? APIService.shared
+        Task {
+            _ = await FamilyAutoAlertSender.send(
+                FamilyAutoAlertEvent(
+                    kind: .urgentSignal,
+                    displayName: displayName,
+                    reason: chat,
+                    legacyPlaintext: chat
+                ),
+                localization: localization,
+                api: service
+            )
+        }
+        service.postFamilyTripEnded(
+            tripId: report.id,
+            displayName: displayName,
+            distanceKm: km,
+            maxSpeedKmh: vmax,
+            memberId: report.userId
+        ) { result in
+            if case .failure(let error) = result {
+                print("⚠️ GeofenceFamilyBridge: trip-event API failed: \(error.localizedDescription)")
+            } else {
+                print("✅ GeofenceFamilyBridge: trip-event notified parents trip=\(report.id)")
+            }
         }
     }
 
@@ -116,14 +184,24 @@ enum GeofenceFamilyBridge {
         }
     }
 
+    /// Name for place/trip family alerts (profile → member → «Вы» only if empty).
+    static func personDisplayName(localization: LocalizationManager = .shared) -> String {
+        currentDisplayName(localization: localization)
+    }
+
     private static func currentDisplayName(localization: LocalizationManager) -> String {
-        let raw = (UserDefaults.standard.string(forKey: "user_name")
-            ?? UserDefaults.standard.string(forKey: "user_display_name")
-            ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if !raw.isEmpty, !raw.hasPrefix("MEM_") {
-            return raw
+        let device = FamilyDrivingTripLedger.currentDeviceMember()
+        let you = localization.localized("where_phone_you")
+        func usable(_ raw: String) -> String? {
+            let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !t.isEmpty, !t.hasPrefix("MEM_"), t.lowercased() != "me" else { return nil }
+            if t.caseInsensitiveCompare(you) == .orderedSame { return nil }
+            return t
         }
-        return localization.localized("family_you")
+        if let n = usable(device.name) { return n }
+        let defaults = UserDefaults.standard
+        if let n = usable(defaults.string(forKey: "user_display_name") ?? "") { return n }
+        if let n = usable(defaults.string(forKey: "user_name") ?? "") { return n }
+        return you
     }
 }

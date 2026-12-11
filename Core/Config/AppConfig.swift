@@ -224,11 +224,11 @@ struct AppConfig {
     // MARK: - App Info
     
     static let appVersion = "1.0.3"
-    static let buildNumber = "40"
+    static let buildNumber = "41"
     /// Маркер совместимости с контрактом API (см. `docs/P0_API_CONTRACTS.md`). Поднимать при ломающих изменениях сервера.
     static let apiContractVersion = "2026.05.10"
     /// Минимальный CFBundleVersion клиента, ожидаемый для текущего прод-контракта (ручной bump при breaking changes).
-    static let minimumClientBuildForApiContract = "40"
+    static let minimumClientBuildForApiContract = "41"
     static let bundleIdentifier = "ai.aladdin"
     static let appName = "ALADDIN"
     static let appDisplayName = "ALADDIN - AI Защита Семьи"
@@ -315,6 +315,8 @@ struct AppConfig {
         static let promoRedeem = "/api/promo/redeem"
         /// WAVE3 L4 — child device reports geofence enter/exit → parent APNs
         static let familyGeofenceEvent = "/api/family/geofence-event"
+        /// Phase C — member finished a trip → parent APNs (MAIN deploy required)
+        static let familyTripEvent = "/api/family/trip-event"
         /// Last place signal and last shared point for the family. One row per person.
         static let familyWherePhone = "/api/family/where-phone"
         static let familyWherePhonePoint = "/api/family/where-phone/point"

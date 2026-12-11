@@ -91,7 +91,8 @@ class LocationManager: NSObject, ObservableObject {
     
     // Константы iOS
     private let maxRegions = 20  // Максимум геозон в iOS
-    private let minRegionRadius: CLLocationDistance = 50  // ✅ Минимум 50 метров (План 2026)
+    /// Home/places: ≥80 m reduces edge flip-flop (was 50 — too tight at apartment GPS).
+    private let minRegionRadius: CLLocationDistance = 80
     
     // ✅ План 2026: Гибридный режим и Офлайн-буфер
     private let hybridTriggerRadius: CLLocationDistance = 1000 // 1 км для активации GPS
@@ -319,8 +320,8 @@ class LocationManager: NSObject, ObservableObject {
             throw LocationManagerError.tooManyRegions(maxAllowed: maxRegions)
         }
         
-        // Проверка радиуса
-        guard geofence.radius >= minRegionRadius else {
+        // Old places may be 50 m — clamp up to minRegionRadius (80) instead of rejecting.
+        guard geofence.radius >= 10 else {
             throw LocationManagerError.invalidRegion(radius: geofence.radius)
         }
         
@@ -359,8 +360,7 @@ class LocationManager: NSObject, ObservableObject {
             throw LocationManagerError.tooManyRegions(maxAllowed: maxRegions)
         }
         
-        // Проверка радиуса
-        guard radius >= minRegionRadius else {
+        guard radius >= 10 else {
             throw LocationManagerError.invalidRegion(radius: radius)
         }
         
@@ -376,9 +376,10 @@ class LocationManager: NSObject, ObservableObject {
             return
         }
         
+        let appliedRadius = max(minRegionRadius, radius)
         let region = CLCircularRegion(
             center: center,
-            radius: radius,
+            radius: appliedRadius,
             identifier: identifier
         )
         
@@ -388,8 +389,8 @@ class LocationManager: NSObject, ObservableObject {
         locationManager.startMonitoring(for: region)
         monitoredRegions[identifier] = region
         
-        print("GEOFENCE_MONITOR_START id=\(identifier) radius=\(Int(radius))")
-        print("✅ LocationManager: Начало мониторинга геозоны '\(identifier)' (радиус: \(radius)м)")
+        print("GEOFENCE_MONITOR_START id=\(identifier) radius=\(Int(appliedRadius))")
+        print("✅ LocationManager: Начало мониторинга геозоны '\(identifier)' (радиус: \(Int(appliedRadius))м)")
     }
     
     /// Остановить мониторинг геозоны
@@ -509,10 +510,15 @@ class LocationManager: NSObject, ObservableObject {
     // MARK: - Trip tracking (Life360-style)
 
     nonisolated static let tripDepartureRegionId = "aladdin_trip_departure"
-    private let tripDepartureRadius: CLLocationDistance = 150
-    private let departureWatchDuration: TimeInterval = 5 * 60
+    /// Smaller fence → wake GPS sooner after leaving a parking spot (was 150 m).
+    private let tripDepartureRadius: CLLocationDistance = 90
+    /// Longer GPS window after fence exit so the trip start is not cut (was 5 min).
+    private let departureWatchDuration: TimeInterval = 8 * 60
     private var isTripTrackingActive = false
     private var isDepartureWatchActive = false
+
+    /// True while the post-departure high-accuracy window is open (trip may start with 1 speed hit).
+    var isDepartureWatchRunning: Bool { isDepartureWatchActive }
 
     /// `allowsBackgroundLocationUpdates = true` crashes without `location` in UIBackgroundModes.
     private var canTrackInBackground: Bool {
@@ -534,7 +540,7 @@ class LocationManager: NSObject, ObservableObject {
         locationManager.pausesLocationUpdatesAutomatically = false
         locationManager.activityType = .automotiveNavigation
         locationManager.desiredAccuracy = kCLLocationAccuracyBest
-        locationManager.distanceFilter = 15
+        locationManager.distanceFilter = 10
         locationManager.startUpdatingLocation()
         print("TRIP_GPS begin background=\(canTrackInBackground)")
     }
@@ -589,7 +595,7 @@ class LocationManager: NSObject, ObservableObject {
         }
     }
 
-    /// Woken by the departure fence: short GPS window so the auto tracker can see driving speed.
+    /// Woken by the departure fence: GPS window so the auto tracker catches the start of the drive.
     private func startDepartureWatch() {
         guard !isTripTrackingActive else { return }
         stopMonitoringTripDeparture()
@@ -597,10 +603,13 @@ class LocationManager: NSObject, ObservableObject {
             locationManager.allowsBackgroundLocationUpdates = true
             locationManager.showsBackgroundLocationIndicator = false
         }
+        locationManager.pausesLocationUpdatesAutomatically = false
         locationManager.activityType = .automotiveNavigation
+        locationManager.desiredAccuracy = kCLLocationAccuracyBest
+        locationManager.distanceFilter = 10
         isDepartureWatchActive = true
         activateHighAccuracyMode(duration: departureWatchDuration)
-        print("TRIP_GPS departure watch")
+        print("TRIP_GPS departure watch duration=\(Int(departureWatchDuration))s")
     }
     
     private func saveToBuffer(_ report: LocationReport) {
@@ -794,11 +803,16 @@ extension LocationManager: CLLocationManagerDelegate {
             self.currentLocation = location
             print("📍 LocationManager: Significant-Change: перемещение на 500+ метров")
             print("📍 LocationManager: Новое местоположение: \(location.coordinate.latitude), \(location.coordinate.longitude)")
+
+            // B1: SLC batches — feed earlier fixes; reportCurrentLocation notes the last one.
+            for fix in locations.dropLast() {
+                FamilyMapAutoTripTracker.note(location: fix)
+            }
             
             // ✅ План 2026: Проверяем близость к школам/дому для временного включения GPS
             self.checkProximityAndBoostAccuracy(to: location)
             
-            // ✅ План 2026: Отправляем на сервер
+            // ✅ План 2026: Отправляем на сервер (+ trip note for last fix)
             self.reportCurrentLocation(location)
             
             // Отправить уведомление о значительном изменении

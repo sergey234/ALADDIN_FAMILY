@@ -18,7 +18,7 @@ struct StatItem: View {
             
             Text(label)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(Color.white.opacity(0.88))
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)

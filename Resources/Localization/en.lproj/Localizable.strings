@@ -818,6 +818,10 @@
 "driving_reports_empty" = "No trip data yet";
 "driving_empty_filtered" = "No trips yet";
 "driving_delete_period_button" = "Delete for period";
+"driving_week_digest_toggle" = "Weekly trip summary";
+"driving_week_digest_toggle_hint" = "One push a week, only if there were trips. Off by default.";
+"driving_week_digest_push_title" = "Weekly driving summary";
+"driving_week_digest_push_body" = "Open driving reports for the family summary.";
 "driving_delete_period_confirm" = "Delete this member’s trips for the selected period?";
 "driving_reports_empty_lead" = "A report appears after a real trip.";
 "driving_reports_report_cta" = "Real trip report";
@@ -873,9 +877,9 @@
 "where_phone_setup_precise_title" = "You're on the map roughly (±%@)";
 "where_phone_setup_precise_body" = "Turn on precise location so your avatar sits where you are.";
 "where_phone_setup_precise_cta" = "Make it precise";
-"where_phone_setup_always_title" = "Family sees you only while ALADDIN is open";
-"where_phone_setup_always_body" = "Allow \"Always\" so your place updates even when the app is closed.";
-"where_phone_setup_always_cta" = "Allow always";
+"where_phone_setup_always_title" = "So your family can see you on the way";
+"where_phone_setup_always_body" = "Turn on location while the app is closed — then the map updates without opening ALADDIN.";
+"where_phone_setup_always_cta" = "Turn on in Settings";
 "where_phone_setup_km_format" = "%d km";
 "where_phone_setup_m_format" = "%d m";
 "where_phone_setup_share_title" = "Show you to your family on the map?";
@@ -884,8 +888,10 @@
 "where_phone_family_share_toggle" = "Show me to my family";
 "where_phone_family_share_toggle_hint" = "Your family sees your last location. When this is off, no new dots are sent. The last one stays, with its time. If the dot at home is hidden, no new dot is sent from there.";
 "family_trip_ended_push_title" = "🏁 Trip completed";
+"family_trip_ended_push_title_fallback" = "Trip";
 "family_trip_ended_push_body" = "🚗 %@ · %.1f km · %d min · top %d km/h";
 "family_trip_ended_push_body_life360" = "🏁 Trip of %.1f km\n🚗 Top speed: %d km/h";
+"family_trip_ended_family_chat" = "%@: trip %.1f km · top %d km/h";
 "family_trip_map_track_a11y" = "Trip route";
 "family_trip_empty_honest" = "Track wasn’t saved. Check Always location and Motion & Fitness.";
 /* ═══════════════════════════════════════════════════════════════
@@ -2862,8 +2868,8 @@
 "geofence_home_push_title" = "Arrived home";
 "geofence_home_push_body" = "%@: at home";
 "geofence_place_push_title" = "Family place";
-"geofence_place_arrived_body" = "You’re at: %@";
-"geofence_place_left_body" = "You left: %@";
+"geofence_place_arrived_body" = "%@ is at: %@";
+"geofence_place_left_body" = "%@ left: %@";
 "geofence_status_monitoring" = "Monitoring";
 "geofence_status_ready" = "Address found, connecting";
 "geofence_status_no_coords" = "Address not found. Check street and house";
@@ -2874,8 +2880,16 @@
 "geofence_family_chat_arrived" = "%@: arrived – %@";
 "geofence_family_chat_left" = "%@: left – %@";
 "geofence_why_no_push_title" = "Why am I not getting alerts?";
-"geofence_why_no_push_body" = "You need three things: location access when the app is closed, ALADDIN notifications, and internet. Even if a push is missed, the event still appears in Notifications and the places feed.";
+"geofence_why_no_push_body" = "You need three things: location when the app is closed, ALADDIN notifications, and internet. Even if a push is missed, the event still appears in Notifications and the places feed.";
 "geofence_why_no_push_enable_notifications" = "Turn on notifications";
+"family_path_checklist_title" = "So your family can see you on the way";
+"family_path_checklist_subtitle" = "Three things are required. Without them the map and alerts won’t update.";
+"family_path_check_location" = "Location — including when the app is closed";
+"family_path_check_location_cta" = "Turn on in Settings";
+"family_path_check_notifications" = "ALADDIN notifications";
+"family_path_check_notifications_cta" = "Turn on notifications";
+"family_path_check_internet" = "Internet (Wi‑Fi or mobile data)";
+"family_path_check_internet_hint" = "Check the connection on this phone";
 /* L16 P1 — parent enables in family */
 "geofence_consent_title" = "Family place alerts";
 "geofence_consent_body" = "The family learns when someone arrives or leaves home, school, a club, friends, or work. A route appears when you are moving. In a quiet zone we do not send your point.";
@@ -2884,11 +2898,11 @@
 "geofence_adult_share_title" = "My places for the family";
 "geofence_adult_share_body" = "Family sees when you’re at a place or you’ve left. In a quiet zone we do not send your point to the family.";
 /* L16 teen — Always screen */
-"geofence_always_title" = "Location access when the app is closed";
-"geofence_always_body" = "Family sees arrived/left and a fresh point even when ALADDIN is closed. In a quiet zone we don’t send the point. Place is only for your family.";
-"geofence_always_teen_body" = "Parents in your ALADDIN family can see your place on the map and arrived/left alerts if you allow location (including when the app is closed). A route appears when you are moving. In a quiet zone we do not show your point. This is for family safety. Turn location off fully in phone Settings.";
-"geofence_always_button" = "Open Settings";
-"geofence_always_button_allow" = "Allow access while the app is closed";
+"geofence_always_title" = "So your family can see you on the way";
+"geofence_always_body" = "Three things: location when the app is closed, ALADDIN notifications, and internet. In a quiet zone we don’t send your point.";
+"geofence_always_teen_body" = "Parents in your family can see your place and arrived/left alerts if you allow location when the app is closed. In a quiet zone we don’t show your point. Turn it off in phone Settings anytime.";
+"geofence_always_button" = "Turn on in Settings";
+"geofence_always_button_allow" = "Allow location while the app is closed";
 "geofences_use_current_location" = "Use my current spot";
 "geofences_resolving_coords" = "Finding address…";
 "geofences_geocode_failed" = "Couldn’t find this address. Check the street and house, or use your current spot.";
@@ -3230,12 +3244,30 @@
 "pay_pains_family_strip_add_to_family" = "Add to family";
 "simple_home_open_full_main" = "More sections";
 "simple_home_title" = "Aladdin start!";
+
+/* Main Orbit Variant C 2026-12-11 */
+"main_orbit_door_safety" = "Safety";
+"main_orbit_door_safety_hint" = "Network and device protection";
+"main_orbit_hub_slots_fmt" = "Family · %d of %d";
+"main_orbit_hub_a11y" = "Open family";
+"main_orbit_start_cta_title" = "Aladdin start!";
+"main_orbit_start_cta_subtitle" = "Convenient mode · three doors";
+"main_orbit_start_cta_a11y" = "Open Aladdin start";
+"main_orbit_door_tariffs_hint" = "Choose a plan";
+"main_orbit_door_analytics_hint" = "Family statistics";
+"main_orbit_door_settings_hint" = "System settings";
+"main_orbit_door_family_chat_hint" = "Quick access to family chat";
+"main_orbit_door_ai_chat_hint" = "Chat with AI assistant";
+"main_orbit_door_ai_friends_hint" = "Warm entry to AI Friends";
+"main_senior_companion_title" = "AI Friends";
+"main_home_chat_segment_ai" = "AI chat";
+"main_home_chat_segment_family" = "Family chat";
 "pay_pains_door_check_title" = "Scam Check";
 "pay_pains_door_check_subtitle" = "We'll check a call, message, video, or text";
 "pay_pains_door_child_title" = "Child";
 "pay_pains_door_child_subtitle" = "Limits, pause, and bedtime";
 "pay_pains_door_where_title" = "Where they are";
-"pay_pains_door_where_subtitle" = "Live map";
+"pay_pains_door_where_subtitle" = "Live map of loved ones";
 "pay_pains_ai_friends_row" = "AI Friends";
 "pay_pains_menu_button" = "Menu";
 "pay_pains_menu_title" = "All sections";
@@ -3836,9 +3868,12 @@
 "map_journal_empty" = "No moves today yet";
 "map_share_link_title" = "Location link";
 "map_share_duration" = "Expires";
-"map_privacy_zone_title" = "Precise location";
-"map_privacy_zone_hint" = "Right now your family can see where you are. Turn this on if you do not want a dot inside the room at saved places. Trips are still recorded.";
-"map_quiet_zone_toggle" = "Hide the dot at home and school";
+"map_privacy_zone_title" = "Privacy on the map";
+"map_privacy_zone_hint" = "Circle on the map is a quiet zone at home. Yellow circle: inside it, the point is not sent to family. Trips are still recorded.";
+"map_quiet_zone_toggle" = "Quiet zone at home and school";
+"map_quiet_zone_chip_on" = "Quiet zone: on";
+"map_quiet_zone_chip_off" = "Quiet zone: off";
+"map_quiet_zone_radius_fmt" = "Radius: %d m";
 
 /* family_cal_* */
 "family_cal_title" = "Family calendar";
@@ -3930,6 +3965,7 @@
 "map_role_mom" = "Mom";
 "map_role_dad" = "Dad";
 "map_role_child" = "Son / daughter / child";
+"map_role_elderly" = "Adult 60+ / grandparent";
 "map_role_skip" = "Skip this step";
 "map_places_title" = "Places";
 "map_places_add_new" = "Add a new place";
@@ -4181,8 +4217,8 @@
 "family_hub_chd_15_pipeline" = "Catfishing – text and link checks";
 "family_hub_chd_16_pipeline" = "Toxic communities – reports";
 "family_hub_chd_17_pipeline" = "Online gambling – reports and limits";
-"map_privacy_zone_title" = "Precise location";
-"map_privacy_zone_hint" = "Right now your family can see where you are. Turn this on if you do not want a dot inside the room at saved places. Trips are still recorded.";
+"map_privacy_zone_title" = "Privacy on the map";
+"map_privacy_zone_hint" = "Circle on the map is a quiet zone at home. Yellow circle: inside it, the point is not sent to family. Trips are still recorded.";
 "map_member_quiet_zone" = "Quiet zone · radius";
 "map_create_invisible_hat" = "Precise location";
 "day_strip_study" = "Study";
@@ -4343,6 +4379,7 @@
 "tariffs_subscribe_agreement_text" = "By tapping 'Subscribe', you agree to";
 "tariffs_subscription_activated" = "Subscription successfully activated!";
 "tariffs_subtitle" = "Choose a suitable plan";
+"tariffs_calm_promise" = "With ALADDIN you pay for peace of mind: spot scams in time, keep your child safer online, and know how loved ones are on the road.";
 "tariffs_title" = "Plans";
 "tariffs_trial" = "Trial";
 "tariffs_trial_already_active_until" = "Trial already active until %@";

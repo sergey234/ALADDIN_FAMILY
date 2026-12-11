@@ -933,6 +933,48 @@ class APIService: ObservableObject {
         )
     }
     
+    /// Phase C — trip ended → parent APNs (server `/api/family/trip-event`, deploy required).
+    func postFamilyTripEnded(
+        tripId: String,
+        displayName: String,
+        distanceKm: Double,
+        maxSpeedKmh: Int,
+        memberId: String,
+        completion: @escaping (Result<Bool, Error>) -> Void
+    ) {
+        struct Body: Codable {
+            let tripId: String
+            let displayName: String
+            let distanceKm: Double
+            let maxSpeedKmh: Int
+            let memberId: String
+            enum CodingKeys: String, CodingKey {
+                case tripId = "trip_id"
+                case displayName = "display_name"
+                case distanceKm = "distance_km"
+                case maxSpeedKmh = "max_speed_kmh"
+                case memberId = "member_id"
+            }
+        }
+        networkManager.post(
+            endpoint: AppConfig.Endpoint.familyTripEvent,
+            body: Body(
+                tripId: tripId,
+                displayName: displayName,
+                distanceKm: distanceKm,
+                maxSpeedKmh: maxSpeedKmh,
+                memberId: memberId
+            )
+        ) { (result: Result<APIResponse<Bool>, Error>) in
+            switch result {
+            case .success(let response):
+                completion(.success(response.data ?? response.success))
+            case .failure(let error):
+                completion(.failure(error))
+            }
+        }
+    }
+
     /// WAVE3 L4 — report geofence enter/exit so parents get APNs (server deploy required).
     func postFamilyGeofenceEvent(
         placeName: String,

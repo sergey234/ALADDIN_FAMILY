@@ -217,36 +217,7 @@ struct SettingsScreen: View {
 
                 Divider()
 
-                // Protection Level
-                            HStack {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(viewModel.localizedStrings.protectionLevel)
-                            .font(.headline)
-                            .foregroundColor(.textPrimary)
-
-                        Text(String(format: viewModel.localizedStrings.settingsProtectionLevelValueFormat, Int(viewModel.cachedProtectionLevel)))
-                            .font(.subheadline)
-                            .foregroundColor(.textSecondary)
-
-                        Text(viewModel.cachedProtectionLevelText)
-                            .font(.caption)
-                            .foregroundColor(viewModel.cachedProtectionColor)
-                    }
-
-                    Spacer()
-                                
-                                Button(action: {
-                        HapticFeedback.selection()
-                        viewModel.showProtectionExplanation = true
-                                }) {
-                                    Image(systemName: "info.circle")
-                            .foregroundColor(.textSecondary)
-                    }
-                }
-                .padding(Spacing.m)
-                .accessibilityLabel(viewModel.localizedStrings.settingsProtectionLevelAccessibility)
-
-                Divider()
+                // Q7: «Уровень защиты %» убран полностью (не переносим в другие разделы).
 
                 appNavigationRow(
                     icon: "gearshape.2.fill",

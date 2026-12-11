@@ -197,13 +197,27 @@ class CrashDetectionManager: NSObject, ObservableObject {
 
     // MARK: - Settings Management
 
-    /// Установить чувствительность обнаружения аварий (persist local — QA-07).
+    /// Установить чувствительность обнаружения аварий (persist local — Q2 / QA-07).
+    /// Local UserDefaults is SSOT. Cloud/config must never call this with a remote value
+    /// unless the user explicitly re-selected it (no silent server overwrite).
     func setSensitivity(_ sensitivity: CrashDetectionSensitivity) {
         self.sensitivity = sensitivity
         UserDefaults.standard.set(sensitivity.rawValue, forKey: Self.sensitivityDefaultsKey)
         // Flush early: device QA saw Signal 9 / XPC kills mid-sheet; in-memory alone is not enough.
         UserDefaults.standard.synchronize()
         print("🚨 CrashDetectionManager: Чувствительность установлена на \(sensitivity.rawValue) (G > \(sensitivity.gForceThreshold)) key=\(Self.sensitivityDefaultsKey)")
+    }
+
+    /// Apply remote/config sensitivity only if local key is still empty (first install).
+    /// If user already chose Low/Med/High locally — keep local (Q2: server must not wipe).
+    @discardableResult
+    func mergeRemoteSensitivityIfNoLocal(_ remote: CrashDetectionSensitivity) -> Bool {
+        if UserDefaults.standard.string(forKey: Self.sensitivityDefaultsKey) != nil {
+            print("🚨 CrashDetectionManager: skip remote sensitivity=\(remote.rawValue) — local SSOT wins")
+            return false
+        }
+        setSensitivity(remote)
+        return true
     }
 
     /// Получить текущую чувствительность (UserDefaults SSOT — переживает kill/relaunch).

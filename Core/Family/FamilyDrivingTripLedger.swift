@@ -179,17 +179,31 @@ enum FamilyDrivingTripLedger {
         DrivingTripTrackStore.remove(tripId: id)
     }
 
+    /// Stitch reopen: drop ledger row but keep GPS points on disk.
+    static func removeReportKeepingTrack(id: String) {
+        var all = loadAll()
+        all.removeAll { $0.id == id }
+        saveAll(all)
+    }
+
     /// P0.4 H1 — Life360-style trip completed push → map + polyline.
-    /// Lock-screen: name as title. Photo in the icon slot when the user set one; otherwise the app logo.
+    /// Lock-screen: **person name** as title (not «Вы» when a profile name exists).
+    /// Photo via plain UNNotificationAttachment (no Communication Intent → no «Вам и Вы»).
     @MainActor
     private static func notifyTripEnded(_ report: DrivingReport) {
         let loc = LocalizationManager.shared
+        let device = currentDeviceMember()
         let rawName = report.userName.trimmingCharacters(in: .whitespacesAndNewlines)
         let isOwnTrip = rawName.isEmpty
             || rawName.lowercased() == "me"
-            || report.userId == currentDeviceMember().id
+            || report.userId == device.id
             || report.userId == "current"
-        let displayName = isOwnTrip ? loc.localized("where_phone_you") : rawName
+        let displayName = pushPersonDisplayName(
+            reportName: rawName,
+            isOwnTrip: isOwnTrip,
+            deviceName: device.name,
+            localization: loc
+        )
         // Life360: title = person name; body = flag+distance / car+max speed (two lines).
         let title = displayName
         let body = String(
@@ -204,6 +218,10 @@ enum FamilyDrivingTripLedger {
         )
         let avatarURL = isOwnTrip ? Self.notificationAvatarFileURL() : nil
         let tripSound = Self.tripEndedNotificationSound()
+        print(
+            "TRIP_TIMING push_at=\(ISO8601DateFormatter().string(from: Date())) " +
+            "title=\(title) trip=\(report.id) end=\(ISO8601DateFormatter().string(from: report.endTime))"
+        )
         NotificationManager.shared.sendLocalNotification(
             title: title,
             body: body,
@@ -228,6 +246,40 @@ enum FamilyDrivingTripLedger {
             openMap: false,
             tripId: report.id
         )
+        // Phase C: parents on other phones (chat soft + APNs when MAIN has /trip-event).
+        GeofenceFamilyBridge.notifyParentsTripEndedIfNeeded(
+            report: report,
+            displayName: displayName,
+            localization: loc
+        )
+    }
+
+    /// Real profile/member name for push title. «Вы» only when nothing usable is stored.
+    static func pushPersonDisplayName(
+        reportName: String,
+        isOwnTrip: Bool,
+        deviceName: String,
+        localization: LocalizationManager
+    ) -> String {
+        let you = localization.localized("where_phone_you")
+        func usable(_ raw: String) -> String? {
+            let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !t.isEmpty, t.lowercased() != "me", !t.hasPrefix("MEM_") else { return nil }
+            // Avoid showing the localized «Вы» as if it were a real name.
+            if t.caseInsensitiveCompare(you) == .orderedSame { return nil }
+            return t
+        }
+        if isOwnTrip {
+            if let n = usable(deviceName) { return n }
+            let defaults = UserDefaults.standard
+            if let n = usable(defaults.string(forKey: "user_display_name") ?? "") { return n }
+            if let n = usable(defaults.string(forKey: "user_profile_name") ?? "") { return n }
+            if let n = usable(defaults.string(forKey: "user_name") ?? "") { return n }
+            // Prefer neutral trip title over «Вы» (lock screen used to show «Вам и Вы»).
+            // Do not call UserProfileManager here — MainActor-isolated; keys above are the same cache.
+            return localization.localized("family_trip_ended_push_title_fallback")
+        }
+        return usable(reportName) ?? localization.localized("family_trip_ended_push_title_fallback")
     }
 
     /// Photo this person saved on the phone. No file → caller keeps the app logo.

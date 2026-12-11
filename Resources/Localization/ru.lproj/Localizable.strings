@@ -924,6 +924,10 @@
 "driving_reports_empty" = "Пока нет данных о поездках";
 "driving_empty_filtered" = "Поездок пока нет";
 "driving_delete_period_button" = "Удалить за период";
+"driving_week_digest_toggle" = "Еженедельный итог поездок";
+"driving_week_digest_toggle_hint" = "Один пуш в неделю, только если были поездки. По умолчанию выкл.";
+"driving_week_digest_push_title" = "Итог поездок за неделю";
+"driving_week_digest_push_body" = "Откройте отчёты о вождении — сводка по семье.";
 "driving_delete_period_confirm" = "Удалить поездки выбранного участника за этот период?";
 "driving_reports_empty_lead" = "Отчёт появится после реальной поездки.";
 "driving_reports_report_cta" = "Отчёт о реальной поездке";
@@ -979,9 +983,9 @@
 "where_phone_setup_precise_title" = "Вы на карте примерно (±%@)";
 "where_phone_setup_precise_body" = "Включите точное место – аватар встанет туда, где вы.";
 "where_phone_setup_precise_cta" = "Включить точно";
-"where_phone_setup_always_title" = "Семья видит вас, только пока ALADDIN открыт";
-"where_phone_setup_always_body" = "Разрешите «Всегда» – и место обновится, даже когда приложение закрыто.";
-"where_phone_setup_always_cta" = "Разрешить всегда";
+"where_phone_setup_always_title" = "Чтобы семья видела вас в пути";
+"where_phone_setup_always_body" = "Включите место и когда приложение закрыто — тогда карта обновится без открытого ALADDIN.";
+"where_phone_setup_always_cta" = "Включить в Настройках";
 "where_phone_setup_km_format" = "%d км";
 "where_phone_setup_m_format" = "%d м";
 "where_phone_setup_share_title" = "Показывать вас семье на карте?";
@@ -990,8 +994,10 @@
 "where_phone_family_share_toggle" = "Показывать меня семье";
 "where_phone_family_share_toggle_hint" = "Семья видит вашу последнюю точку. После выключения новые точки не отправляются, последняя остаётся со временем. Если точка у дома скрыта, там новая точка семье не уходит.";
 "family_trip_ended_push_title" = "🏁 Поездка завершена";
+"family_trip_ended_push_title_fallback" = "Поездка";
 "family_trip_ended_push_body" = "🚗 %@ · %.1f км · %d мин · макс. %d км/ч";
 "family_trip_ended_push_body_life360" = "🏁 Поездка на %.1f км\n🚗 Максимальная скорость: %d км/ч";
+"family_trip_ended_family_chat" = "%@: поездка %.1f км · макс. %d км/ч";
 "family_trip_map_track_a11y" = "Маршрут поездки";
 "family_trip_empty_honest" = "Трек не записался. Проверьте геолокацию «Всегда» и «Движение и фитнес».";
 /* ═══════════════════════════════════════════════════════════════
@@ -2750,8 +2756,8 @@
 "geofence_home_push_title" = "Дошёл домой";
 "geofence_home_push_body" = "%@: на месте дома";
 "geofence_place_push_title" = "Место семьи";
-"geofence_place_arrived_body" = "Вы у места: %@";
-"geofence_place_left_body" = "Вы ушли из места: %@";
+"geofence_place_arrived_body" = "%@ у места: %@";
+"geofence_place_left_body" = "%@ ушёл(а) из места: %@";
 "geofence_status_monitoring" = "Отслеживается";
 "geofence_status_ready" = "Адрес найден, подключаем";
 "geofence_status_no_coords" = "Не нашли адрес. Проверьте улицу и дом";
@@ -2762,8 +2768,16 @@
 "geofence_family_chat_arrived" = "%@: пришёл(а) – %@";
 "geofence_family_chat_left" = "%@: ушёл(а) – %@";
 "geofence_why_no_push_title" = "Почему нет уведомлений?";
-"geofence_why_no_push_body" = "Нужны три вещи: доступ к месту когда приложение закрыто, уведомления ALADDIN и интернет. Даже если пуш не пришёл, событие видно в «Уведомлениях» и в ленте мест.";
+"geofence_why_no_push_body" = "Нужны три вещи: место когда приложение закрыто, уведомления ALADDIN и интернет. Даже если пуш не пришёл, событие видно в «Уведомлениях» и в ленте мест.";
 "geofence_why_no_push_enable_notifications" = "Включить уведомления";
+"family_path_checklist_title" = "Чтобы семья видела вас в пути";
+"family_path_checklist_subtitle" = "Нужны три вещи. Без них карта и уведомления не обновятся.";
+"family_path_check_location" = "Место — и когда приложение закрыто";
+"family_path_check_location_cta" = "Включить в Настройках";
+"family_path_check_notifications" = "Уведомления ALADDIN";
+"family_path_check_notifications_cta" = "Включить уведомления";
+"family_path_check_internet" = "Интернет (Wi‑Fi или мобильная сеть)";
+"family_path_check_internet_hint" = "Проверьте связь на телефоне";
 /* L16 P1 — родитель включает в семье */
 "geofence_consent_title" = "Уведомления о местах семьи";
 "geofence_consent_body" = "Семья узнает: пришёл или ушёл из дома, школы, секции, друзей или работы. Маршрут при движении. В тихой зоне точку не отправляем.";
@@ -2772,11 +2786,11 @@
 "geofence_adult_share_title" = "Мои места для семьи";
 "geofence_adult_share_body" = "Родные видят: я на месте или ушёл(а). В тихой зоне точку семье не отправляем.";
 /* L16 teen — экран Always */
-"geofence_always_title" = "Доступ к месту, когда приложение закрыто";
-"geofence_always_body" = "Семья видит «пришёл / ушёл» и свежую точку, даже когда ALADDIN закрыт. В тихой зоне точку не шлём. Место только для вашей семьи.";
-"geofence_always_teen_body" = "Родители в семье ALADDIN могут видеть ваше место на карте и сигналы «пришёл / ушёл», если разрешите доступ к месту (в том числе когда приложение закрыто). Маршрут при движении. В тихой зоне точку не показываем. Это для безопасности семьи. Полностью отключить в настройках телефона.";
-"geofence_always_button" = "Открыть Настройки";
-"geofence_always_button_allow" = "Разрешить доступ при закрытом приложении";
+"geofence_always_title" = "Чтобы семья видела вас в пути";
+"geofence_always_body" = "Нужны три вещи: место когда приложение закрыто, уведомления ALADDIN и интернет. В тихой зоне точку семье не шлём.";
+"geofence_always_teen_body" = "Родители в семье могут видеть ваше место и «пришёл / ушёл», если разрешите место и когда приложение закрыто. В тихой зоне точку не показываем. Выключить можно в Настройках телефона.";
+"geofence_always_button" = "Включить в Настройках";
+"geofence_always_button_allow" = "Разрешить место при закрытом приложении";
 "geofences_use_current_location" = "Взять мою текущую точку";
 "geofences_resolving_coords" = "Ищем адрес…";
 "geofences_geocode_failed" = "Не нашли адрес. Проверьте улицу и дом или возьмите текущую точку.";
@@ -3087,12 +3101,30 @@
 "pay_pains_family_strip_add_to_family" = "Добавить в семью";
 "simple_home_open_full_main" = "Дополнительные разделы";
 "simple_home_title" = "Aladdin start!";
+
+/* Main Orbit Variant C 2026-12-11 */
+"main_orbit_door_safety" = "Безопасность";
+"main_orbit_door_safety_hint" = "Сеть и защита устройств";
+"main_orbit_hub_slots_fmt" = "Семья · %d из %d";
+"main_orbit_hub_a11y" = "Открыть семью";
+"main_orbit_start_cta_title" = "Aladdin start!";
+"main_orbit_start_cta_subtitle" = "Удобный режим · три двери";
+"main_orbit_start_cta_a11y" = "Открыть Aladdin start";
+"main_orbit_door_tariffs_hint" = "Выбор плана";
+"main_orbit_door_analytics_hint" = "Статистика семьи";
+"main_orbit_door_settings_hint" = "Параметры системы";
+"main_orbit_door_family_chat_hint" = "Быстрый вход в семейный чат";
+"main_orbit_door_ai_chat_hint" = "Чат с AI-помощником";
+"main_orbit_door_ai_friends_hint" = "Тёплый вход к AI Друзьям";
+"main_senior_companion_title" = "AI Друзья";
+"main_home_chat_segment_ai" = "AI чат";
+"main_home_chat_segment_family" = "Семейный чат";
 "pay_pains_door_check_title" = "Проверка на обман";
 "pay_pains_door_check_subtitle" = "Проверим звонок, сообщение, видео или текст";
 "pay_pains_door_child_title" = "Ребёнок";
 "pay_pains_door_child_subtitle" = "Лимит, пауза и отбой";
 "pay_pains_door_where_title" = "Где семья";
-"pay_pains_door_where_subtitle" = "Живая карта";
+"pay_pains_door_where_subtitle" = "Живая карта близких";
 "pay_pains_ai_friends_row" = "AI Друзья";
 "pay_pains_menu_button" = "Меню";
 "pay_pains_menu_title" = "Все разделы";
@@ -3693,9 +3725,12 @@
 "map_journal_empty" = "Пока нет перемещений за сегодня";
 "map_share_link_title" = "Ссылка на место";
 "map_share_duration" = "Действует";
-"map_privacy_zone_title" = "Точное место";
-"map_privacy_zone_hint" = "Сейчас семья видит, где вы. Включите, если у сохранённых мест не хотите показывать точку в комнате. Поездки при этом записываются.";
-"map_quiet_zone_toggle" = "Скрывать точку у дома и школы";
+"map_privacy_zone_title" = "Приватность на карте";
+"map_privacy_zone_hint" = "Круг на карте — тихая зона у дома. Жёлтый круг: внутри точка семье не уходит. Поездки пишутся.";
+"map_quiet_zone_toggle" = "Тихая зона у дома и школы";
+"map_quiet_zone_chip_on" = "Тихая зона: вкл";
+"map_quiet_zone_chip_off" = "Тихая зона: выкл";
+"map_quiet_zone_radius_fmt" = "Радиус: %d м";
 
 /* family_cal_* */
 "family_cal_title" = "Семейный календарь";
@@ -3787,6 +3822,7 @@
 "map_role_mom" = "Мама";
 "map_role_dad" = "Папа";
 "map_role_child" = "Сын / дочь / ребёнок";
+"map_role_elderly" = "Взрослый 60+ / бабушка / дедушка";
 "map_role_skip" = "Пропустить этот шаг";
 "map_places_title" = "Места";
 "map_places_add_new" = "Добавить новое место";
@@ -4038,10 +4074,10 @@
 "family_hub_chd_15_pipeline" = "Кэтфишинг – проверка текста и ссылок";
 "family_hub_chd_16_pipeline" = "Токсичные сообщества – отчёты";
 "family_hub_chd_17_pipeline" = "Онлайн-азарт – отчёты и лимиты";
-"map_privacy_zone_title" = "Точное место";
-"map_privacy_zone_hint" = "Сейчас семья видит, где вы. Включите, если у сохранённых мест не хотите показывать точку в комнате. Поездки при этом записываются.";
+"map_privacy_zone_title" = "Приватность на карте";
+"map_privacy_zone_hint" = "Круг на карте — тихая зона у дома. Жёлтый круг: внутри точка семье не уходит. Поездки пишутся.";
 "map_member_quiet_zone" = "Тихая зона · радиус";
-"map_create_invisible_hat" = "Точное место";
+"map_create_invisible_hat" = "Приватность на карте";
 "day_strip_study" = "Учёба";
 "day_strip_screen" = "Экран";
 "pay_pains_family_strip_add" = "Добавить";
@@ -4172,6 +4208,7 @@
 "tariffs_subscribe_agreement_text" = "Нажимая «Подписаться», вы соглашаетесь с";
 "tariffs_subscription_activated" = "Подписка успешно активирована!";
 "tariffs_subtitle" = "Выберите подходящий план";
+"tariffs_calm_promise" = "С ALADDIN вы платите за спокойствие: вовремя распознать обман, оградить ребёнка в интернете и знать, что с близкими в дороге.";
 "tariffs_title" = "Тарифы";
 "tariffs_trial" = "Пробный";
 "tariffs_trial_already_active_until" = "Пробный период уже активен до %@";

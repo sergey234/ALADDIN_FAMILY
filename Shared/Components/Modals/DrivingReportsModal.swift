@@ -457,32 +457,59 @@ struct DrivingReportsModal: View {
             } label: {
                 Text(localizationManager.localized("driving_delete_period_button"))
                     .font(AladdinFamilyType.caption(weight: .semibold))
-                    .foregroundColor(.red.opacity(0.9))
+                    .foregroundColor(Color(hex: "#FF7A59"))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("driving_delete_period")
+
+            // Q3: weekly digest opt-in (default OFF).
+            Toggle(isOn: Binding(
+                get: { DrivingWeekDigestStore.isOptedIn },
+                set: { newValue in
+                    DrivingWeekDigestStore.isOptedIn = newValue
+                    DrivingWeekDigestStore.scheduleIfNeeded(localization: localizationManager)
+                }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(localizationManager.localized("driving_week_digest_toggle"))
+                        .font(AladdinFamilyType.caption(weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.92))
+                    Text(localizationManager.localized("driving_week_digest_toggle_hint"))
+                        .font(AladdinFamilyType.caption2())
+                        .foregroundColor(Color.white.opacity(0.72))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Color.secondaryGold)
+            .accessibilityIdentifier("driving_week_digest_toggle")
         }
         .padding(Spacing.m)
         .background(
             RoundedRectangle(cornerRadius: CornerRadius.medium)
                 .fill(Color.backgroundMedium.opacity(0.3))
         )
+        .onAppear {
+            DrivingWeekDigestStore.markSeenInApp()
+            DrivingWeekDigestStore.scheduleIfNeeded(localization: localizationManager)
+        }
     }
     
     private func periodButton(_ period: String, title: String) -> some View {
-        Button(action: {
+        let selected = selectedPeriod == period
+        return Button(action: {
             selectedPeriod = period
             Task { await reloadDrivingData() }
         }) {
             Text(title)
-                .font(AladdinFamilyType.subheadline())
-                .foregroundColor(selectedPeriod == period ? .white : .textPrimary)
+                .font(AladdinFamilyType.subheadline(weight: .semibold))
+                // Q11: inactive = light on dark; active = dark on white.
+                .foregroundColor(selected ? Color.backgroundDark : Color.white.opacity(0.90))
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, Spacing.s)
                 .background(
                     Capsule()
-                        .fill(selectedPeriod == period ? Color.primaryBlue : Color.backgroundMedium)
+                        .fill(selected ? Color.white : Color.white.opacity(0.14))
                 )
         }
         .buttonStyle(PlainButtonStyle())

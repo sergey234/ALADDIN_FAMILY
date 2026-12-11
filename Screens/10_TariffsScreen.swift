@@ -158,6 +158,15 @@ struct TariffsScreen: View {
                 // Основной контент
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: Spacing.l) {
+                        Text(localizationManager.localized("tariffs_calm_promise"))
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Spacing.screenPadding)
+                            .accessibilityIdentifier("tariffs_calm_promise")
+
                         planStatusBlock
                             .padding(.horizontal, Spacing.screenPadding)
 

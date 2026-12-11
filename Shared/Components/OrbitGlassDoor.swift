@@ -1,0 +1,116 @@
+import SwiftUI
+import UIKit
+
+/// Shared frosted-glass door used by Aladdin start orbit and Main Orbit (Variant C).
+/// Recipe matches `SimpleHomeScreen.hybridGlassDoor`: material + white veil + rim + optional art.
+struct OrbitGlassDoor: View {
+    let title: String
+    let accessibilityHint: String
+    let identifier: String
+    let size: CGFloat
+    let imageName: String?
+    let systemImage: String
+    let aliveIcon: AliveIconID?
+    let badgeText: String?
+    let pulsePhase: Double
+    let reduceMotion: Bool
+    let pulseEnabled: Bool
+    let action: () -> Void
+
+    init(
+        title: String,
+        accessibilityHint: String,
+        identifier: String,
+        size: CGFloat = 76,
+        imageName: String? = nil,
+        systemImage: String,
+        aliveIcon: AliveIconID? = nil,
+        badgeText: String? = nil,
+        pulsePhase: Double = 0,
+        reduceMotion: Bool,
+        pulseEnabled: Bool = true,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.accessibilityHint = accessibilityHint
+        self.identifier = identifier
+        self.size = size
+        self.imageName = imageName
+        self.systemImage = systemImage
+        self.aliveIcon = aliveIcon
+        self.badgeText = badgeText
+        self.pulsePhase = pulsePhase
+        self.reduceMotion = reduceMotion
+        self.pulseEnabled = pulseEnabled
+        self.action = action
+    }
+
+    var body: some View {
+        Button {
+            HapticFeedback.impact(reduceMotion ? .soft : .light)
+            action()
+        } label: {
+            VStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                        .frame(width: size, height: size)
+                    Circle()
+                        .fill(Color.white.opacity(0.10))
+                        .frame(width: size, height: size)
+                    Circle()
+                        .stroke(Color.white.opacity(0.40), lineWidth: 1.5)
+                        .frame(width: size, height: size)
+
+                    doorArt
+                        .frame(width: size * 0.88, height: size * 0.88)
+                        .clipShape(Circle())
+                        .accessibilityHidden(true)
+
+                    if let badgeText, !badgeText.isEmpty {
+                        Text(badgeText)
+                            .font(.system(size: 14))
+                            .offset(x: size * 0.32, y: -size * 0.32)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(width: size, height: size)
+                .contentShape(Circle())
+                .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
+                .decorativePulse(delay: pulsePhase, isEnabled: pulseEnabled && !reduceMotion)
+
+                Text(title)
+                    .font(AladdinFamilyType.subheadline(weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .allowsTightening(true)
+            }
+            .frame(minWidth: size + 24, minHeight: size + 36)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .accessibilityLabel(title)
+        .accessibilityHint(accessibilityHint)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private var doorArt: some View {
+        if let imageName, UIImage(named: imageName) != nil {
+            Image(imageName)
+                .resizable()
+                .scaledToFit()
+        } else if let aliveIcon {
+            AliveGlyph(id: aliveIcon, size: size * 0.42) {
+                Image(systemName: systemImage)
+                    .font(.system(size: size * 0.32, weight: .semibold))
+                    .foregroundColor(.secondaryGold)
+            }
+        } else {
+            Image(systemName: systemImage)
+                .font(.system(size: size * 0.32, weight: .semibold))
+                .foregroundColor(.secondaryGold)
+        }
+    }
+}

@@ -7794,6 +7794,7 @@ struct GeofencesSettingsModal: View {
     @State private var validationAlertMessage = ""
     @State private var placesConsentAccepted = GeofencePlacesConsentStore.hasAccepted
     @State private var placesNotificationStatusMessage: String?
+    @State private var placesNotificationsAuthorized = false
     @StateObject private var addressSearch = PlaceAddressSearchCompleter()
     /// Avoid re-query after picking a suggestion (onChange would re-fire completer).
     @State private var suppressAddressSearchSync = false
@@ -8137,45 +8138,8 @@ struct GeofencesSettingsModal: View {
                     .cornerRadius(CornerRadius.medium)
                 }
 
-                if placesConsentAccepted,
-                   locationManager.authorizationStatus != .authorizedAlways {
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(localizationManager.localized("geofence_always_title"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.textPrimary)
-                        Text(localizationManager.localized("geofence_always_body"))
-                            .font(.caption)
-                            .foregroundColor(.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(localizationManager.localized("geofence_always_teen_body"))
-                            .font(.caption)
-                            .foregroundColor(.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("geofence_always_teen_body")
-                        Button {
-                            if locationManager.authorizationStatus == .authorizedWhenInUse {
-                                locationManager.requestAlwaysUpgradeIfEligible()
-                            } else if locationManager.authorizationStatus == .notDetermined {
-                                locationManager.requestAuthorization(always: false)
-                            } else if let url = URL(string: UIApplication.openSettingsURLString) {
-                                UIApplication.shared.open(url)
-                            }
-                        } label: {
-                            Text(
-                                localizationManager.localized(
-                                    locationManager.authorizationStatus == .authorizedWhenInUse
-                                        ? "geofence_always_button_allow"
-                                        : "geofence_always_button"
-                                )
-                            )
-                                .font(.caption.weight(.bold))
-                                .foregroundColor(.secondaryGold)
-                        }
-                        .accessibilityIdentifier("geofence_always_prompt")
-                    }
-                    .padding(Spacing.m)
-                    .background(Color.secondaryGold.opacity(0.12))
-                    .cornerRadius(CornerRadius.medium)
+                if placesConsentAccepted {
+                    familyPathChecklistCard
                 }
 
                 // F8 / S30: частые точки – дом/школа/работа/другое + адресный поиск в форме
@@ -8215,54 +8179,13 @@ struct GeofencesSettingsModal: View {
                     .accessibilityIdentifier("pay_pains_frequent_places")
                 }
 
-                // ProdQA S02: keep Enable Notifications CTA only (no tech FAQ sheet).
-                // Denied → open Settings (iOS will not re-prompt); authorized → soft toast.
-                if placesConsentAccepted {
-                    Button {
-                        Task { @MainActor in
-                            let center = UNUserNotificationCenter.current()
-                            let settings = await center.notificationSettings()
-                            switch settings.authorizationStatus {
-                            case .notDetermined:
-                                let granted = await NotificationManager.shared.requestAuthorization()
-                                placesNotificationStatusMessage = localizationManager.localized(
-                                    granted ? "geofence_notifications_enabled_now" : "geofence_notifications_permission_denied"
-                                )
-                                if granted {
-                                    ToastManager.shared.showSuccess(localizationManager.localized("geofence_notifications_enabled_now"))
-                                }
-                            case .denied:
-                                placesNotificationStatusMessage = localizationManager.localized("geofence_notifications_open_settings_hint")
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    _ = await UIApplication.shared.open(url)
-                                }
-                            default:
-                                placesNotificationStatusMessage = localizationManager.localized("geofence_notifications_already_on")
-                                ToastManager.shared.showSuccess(
-                                    localizationManager.localized("geofence_notifications_already_on")
-                                )
-                            }
-                        }
-                    } label: {
-                        Text(localizationManager.localized("geofence_why_no_push_enable_notifications"))
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.secondaryGold)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(Spacing.m)
-                            .background(Color.white.opacity(0.10))
-                            .cornerRadius(CornerRadius.medium)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("geofence_why_no_push_enable")
-
-                    if let status = placesNotificationStatusMessage {
-                        Text(status)
-                            .font(.caption)
-                            .foregroundColor(.secondaryGold)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, Spacing.m)
-                            .accessibilityIdentifier("geofence_notifications_status")
-                    }
+                if placesConsentAccepted, let status = placesNotificationStatusMessage {
+                    Text(status)
+                        .font(.caption)
+                        .foregroundColor(.secondaryGold)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Spacing.m)
+                        .accessibilityIdentifier("geofence_notifications_status")
                 }
                 
                 // Форма добавления
@@ -8403,7 +8326,7 @@ struct GeofencesSettingsModal: View {
                                     .foregroundColor(.secondaryGold)
                             }
                             
-                            Slider(value: $newGeofenceRadius, in: 50...500, step: 10) {
+                            Slider(value: $newGeofenceRadius, in: 80...500, step: 10) {
                                 Text(localizationManager.localized("geofences_radius"))
                             }
                             .tint(.secondaryGold)
@@ -8515,6 +8438,144 @@ struct GeofencesSettingsModal: View {
         .withVisualLogger()
     }
 
+    /// Three plain checks + Settings / notifications links (no English “Always”).
+    private var familyPathChecklistCard: some View {
+        let locationOK = locationManager.authorizationStatus == .authorizedAlways
+        return VStack(alignment: .leading, spacing: Spacing.s) {
+            Text(localizationManager.localized("family_path_checklist_title"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.textPrimary)
+            Text(localizationManager.localized("family_path_checklist_subtitle"))
+                .font(.caption)
+                .foregroundColor(.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            familyPathCheckRow(
+                done: locationOK,
+                title: localizationManager.localized("family_path_check_location"),
+                cta: localizationManager.localized(
+                    locationManager.authorizationStatus == .authorizedWhenInUse
+                        ? "geofence_always_button_allow"
+                        : "family_path_check_location_cta"
+                ),
+                accessibilityId: "family_path_check_location"
+            ) {
+                if locationManager.authorizationStatus == .authorizedWhenInUse {
+                    locationManager.requestAlwaysUpgradeIfEligible()
+                } else if locationManager.authorizationStatus == .notDetermined {
+                    locationManager.requestAuthorization(always: false)
+                } else if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+
+            familyPathCheckRow(
+                done: placesNotificationsAuthorized,
+                title: localizationManager.localized("family_path_check_notifications"),
+                cta: localizationManager.localized("family_path_check_notifications_cta"),
+                accessibilityId: "geofence_why_no_push_enable"
+            ) {
+                Task { @MainActor in
+                    await enablePlacesNotificationsFromChecklist()
+                }
+            }
+
+            HStack(alignment: .top, spacing: Spacing.s) {
+                Image(systemName: "circle")
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(.textTertiary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(localizationManager.localized("family_path_check_internet"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.textPrimary)
+                    Text(localizationManager.localized("family_path_check_internet_hint"))
+                        .font(.caption2)
+                        .foregroundColor(.textSecondary)
+                }
+            }
+            .accessibilityIdentifier("family_path_check_internet")
+
+            if locationManager.authorizationStatus != .authorizedAlways {
+                Text(localizationManager.localized("geofence_always_teen_body"))
+                    .font(.caption2)
+                    .foregroundColor(.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("geofence_always_teen_body")
+            }
+        }
+        .padding(Spacing.m)
+        .background(Color.secondaryGold.opacity(0.12))
+        .cornerRadius(CornerRadius.medium)
+        .accessibilityIdentifier("family_path_checklist")
+        .task {
+            await refreshPlacesNotificationCheckmark()
+        }
+    }
+
+    private func familyPathCheckRow(
+        done: Bool,
+        title: String,
+        cta: String,
+        accessibilityId: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        HStack(alignment: .top, spacing: Spacing.s) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                .font(.caption.weight(.bold))
+                .foregroundColor(done ? .secondaryGold : .textTertiary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !done {
+                    Button(action: action) {
+                        Text(cta)
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(.secondaryGold)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(accessibilityId)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func enablePlacesNotificationsFromChecklist() async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .notDetermined:
+            let granted = await NotificationManager.shared.requestAuthorization()
+            placesNotificationStatusMessage = localizationManager.localized(
+                granted ? "geofence_notifications_enabled_now" : "geofence_notifications_permission_denied"
+            )
+            if granted {
+                ToastManager.shared.showSuccess(localizationManager.localized("geofence_notifications_enabled_now"))
+            }
+        case .denied:
+            placesNotificationStatusMessage = localizationManager.localized("geofence_notifications_open_settings_hint")
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                _ = await UIApplication.shared.open(url)
+            }
+        default:
+            placesNotificationStatusMessage = localizationManager.localized("geofence_notifications_already_on")
+            ToastManager.shared.showSuccess(
+                localizationManager.localized("geofence_notifications_already_on")
+            )
+        }
+        await refreshPlacesNotificationCheckmark()
+    }
+
+    @MainActor
+    private func refreshPlacesNotificationCheckmark() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        placesNotificationsAuthorized = (settings.authorizationStatus == .authorized
+            || settings.authorizationStatus == .provisional
+            || settings.authorizationStatus == .ephemeral)
+    }
+
     private func applyPreferredNameIfNeeded() {
         guard placesConsentAccepted,
               let key = preferredNameKey,
@@ -8584,7 +8645,8 @@ struct GeofencesSettingsModal: View {
         isResolvingPlace = true
         defer { isResolvingPlace = false }
 
-        let item = GeofenceItem(name: trimmedName, address: trimmedAddress, radius: newGeofenceRadius)
+        let clampedRadius = max(80, newGeofenceRadius)
+        let item = GeofenceItem(name: trimmedName, address: trimmedAddress, radius: clampedRadius)
         do {
             let center: CLLocationCoordinate2D
             if let pinned = pendingSetupCoordinate {
@@ -8600,10 +8662,10 @@ struct GeofencesSettingsModal: View {
                 longitude: center.longitude
             )
             print(
-                "GEOFENCE_SAVE_OK name=\(trimmedName) radius=\(Int(newGeofenceRadius)) lat=\(center.latitude) lon=\(center.longitude)"
+                "GEOFENCE_SAVE_OK name=\(trimmedName) radius=\(Int(clampedRadius)) lat=\(center.latitude) lon=\(center.longitude)"
             )
             VisualLogger.shared.log(
-                "➕ geofence_add name=\(trimmedName) radius=\(Int(newGeofenceRadius)) lat=\(center.latitude)",
+                "➕ geofence_add name=\(trimmedName) radius=\(Int(clampedRadius)) lat=\(center.latitude)",
                 level: .info,
                 category: "PARENTAL.UI"
             )

@@ -16,11 +16,12 @@ extension CompanionUsageBanner {
         guard let usage else { return nil }
         if usage.messageLimitReached {
             let title = localizationManager.localized("companion_usage_msg_limit_title")
+            let body = localizationManager.localized("companion_usage_msg_limit_body")
             return UsageChipDescriptor(
                 icon: "exclamationmark.octagon.fill",
                 label: title,
                 tint: .red,
-                accessibilityLabel: title
+                accessibilityLabel: "\(title). \(body)"
             )
         }
         if usage.voiceLimitReached {
@@ -32,32 +33,7 @@ extension CompanionUsageBanner {
                 accessibilityLabel: title
             )
         }
-        if usage.shouldWarnMessages {
-            let left = max(0, usage.messagesDailyCap - usage.messagesToday)
-            let label = String(
-                format: localizationManager.localized("companion_usage_chip_messages"),
-                left
-            )
-            return UsageChipDescriptor(
-                icon: "bubble.left.and.bubble.right.fill",
-                label: label,
-                tint: .purple,
-                accessibilityLabel: label
-            )
-        }
-        if usage.shouldWarnVoice {
-            let leftMin = max(1, max(0, usage.voiceDailyCapSeconds - usage.voiceSecondsToday) / 60)
-            let label = String(
-                format: localizationManager.localized("companion_usage_chip_voice"),
-                leftMin
-            )
-            return UsageChipDescriptor(
-                icon: "waveform",
-                label: label,
-                tint: .indigo,
-                accessibilityLabel: label
-            )
-        }
+        // No remaining-count chips (owner GO).
         return nil
     }
 }

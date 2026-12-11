@@ -49,7 +49,9 @@ enum CompanionErrorMapper {
 
     private static func rateLimitMessage(detail: String?, localizationManager: LocalizationManager) -> String {
         let lowered = (detail ?? "").lowercased()
-        if lowered.contains("usage") || (lowered.contains("message") && lowered.contains("limit")) {
+        if lowered.contains("usage")
+            || lowered.contains("message_limit")
+            || (lowered.contains("message") && lowered.contains("limit")) {
             return localizationManager.localized("companion_error_usage_limit")
         }
         if lowered.contains("voice") && lowered.contains("limit") {

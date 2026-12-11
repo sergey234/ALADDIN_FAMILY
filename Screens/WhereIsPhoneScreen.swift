@@ -598,12 +598,13 @@ struct WhereIsPhoneScreen: View {
                         }
                     Text(
                         String(
-                            format: localizationManager.localized("map_unit_meters"),
+                            format: localizationManager.localized("map_quiet_zone_radius_fmt"),
                             Int(quietMeters)
                         )
                     )
-                    .font(AladdinFamilyType.caption())
-                    .foregroundColor(.white.opacity(0.75))
+                    .font(AladdinFamilyType.title3())
+                    .foregroundColor(.white.opacity(0.95))
+                    .accessibilityIdentifier("where_phone_quiet_zone_radius")
                 }
                 Spacer()
             }
@@ -1052,7 +1053,7 @@ struct WhereIsPhoneScreen: View {
                 pinDiameter: pinDiameterForSize(pinSizeRaw),
                 interactionEnabled: mapInteractionEnabled,
                 cameraToken: mapCameraToken,
-                quietRadiusMeters: quietMeters,
+                quietRadiusMeters: quietZoneEnabled ? quietMeters : 0,
                 approximateRadiusMeters: mapPinSource == .approximate ? approximateAreaRadiusMeters : 0,
                 tripRoute: highlightedTripRoute,
                 mainPinIsSelf: mapPinSource != .remote || remotePinIsSelf,
@@ -1203,7 +1204,7 @@ struct WhereIsPhoneScreen: View {
                     pinDiameter: pinDiameterForSize(pinSizeRaw),
                     interactionEnabled: mapInteractionEnabled,
                     cameraToken: mapCameraToken,
-                    quietRadiusMeters: quietMeters,
+                    quietRadiusMeters: quietZoneEnabled ? quietMeters : 0,
                     approximateRadiusMeters: mapPinSource == .approximate ? approximateAreaRadiusMeters : 0,
                     tripRoute: highlightedTripRoute,
                     mainPinIsSelf: mapPinSource != .remote || remotePinIsSelf,
@@ -1353,35 +1354,35 @@ struct WhereIsPhoneScreen: View {
 
     private var mapUnderHeaderGuides: some View {
         VStack(alignment: .leading, spacing: 6) {
-            let chips = placeChecklist()
-            if chips.contains(where: { !$0.done }) {
-                HStack(spacing: 6) {
-                    ForEach(chips, id: \.title) { chip in
-                        Button {
-                            HapticFeedback.selection()
-                            if sheetExpansion < 0.95 {
-                                expandLocationSheetToFull()
-                            }
-                            isChipProgrammaticScroll = true
-                            activeChip = .places
-                            chipScrollRequest += 1
-                        } label: {
-                            Text(chip.done ? "\(chip.title) ✓" : chip.title)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .foregroundColor(chip.done ? Color.backgroundDark : Color.textPrimary)
-                                .padding(.horizontal, 10)
-                                .frame(height: 32)
-                                .background(
-                                    Capsule().fill(chip.done ? Color.secondaryGold : Color.backgroundMedium.opacity(0.92))
-                                )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .accessibilityIdentifier("where_phone_place_strip")
+            // Q13f: тихая зона вкл/выкл с карты (без чипов Дом/Школа/Спортзал — Q13a).
+            Button {
+                HapticFeedback.selection()
+                quietZoneEnabled.toggle()
+                FamilyMapQuietZoneStore.isEnabled = quietZoneEnabled
+            } label: {
+                Text(
+                    quietZoneEnabled
+                        ? localizationManager.localized("map_quiet_zone_chip_on")
+                        : localizationManager.localized("map_quiet_zone_chip_off")
+                )
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .foregroundColor(quietZoneEnabled ? Color.backgroundDark : Color.textPrimary)
+                .padding(.horizontal, 10)
+                .frame(height: 32)
+                .background(
+                    Capsule().fill(quietZoneEnabled ? Color.secondaryGold : Color.backgroundMedium.opacity(0.92))
+                )
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("where_phone_quiet_zone_chip")
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                    showInvisibleHatSheet = true
+                }
+            )
+
             if let speed = liveTripSpeedKmh {
                 Text(String(format: localizationManager.localized("trip_live_speed_fmt"), speed))
                     .font(.caption.weight(.bold))
@@ -1412,7 +1413,8 @@ struct WhereIsPhoneScreen: View {
         let points = DrivingTripTrackStore.load(tripId: id)
         guard let v = points.last?.v, v >= 0 else { return nil }
         let kmh = Int((v * 3.6).rounded())
-        guard kmh > 0, kmh <= 200 else { return nil }
+        // Hide traffic-light GPS noise (< 8 km/h) same as live map badge.
+        guard kmh >= 8, kmh <= 200 else { return nil }
         return kmh
     }
 
@@ -2895,18 +2897,19 @@ struct WhereIsPhoneScreen: View {
 
                         Divider().background(Color.white.opacity(0.12))
 
-                        NavigationLink {
-                            PrivacyPolicyScreen()
-                                .environmentObject(localizationManager)
-                                .environmentObject(navigationManager)
-                                .navigationBarHidden(true)
+                        // Q14: Конфиденциальность → тихая зона (не PrivacyPolicyScreen).
+                        Button {
+                            showFamilyCircleSettings = false
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                showInvisibleHatSheet = true
+                            }
                         } label: {
                             familyCircleSettingsRow(
                                 title: localizationManager.localized("family_circle_settings_privacy"),
                                 systemImage: "hand.raised.fill"
                             )
                         }
-                        .buttonStyle(AladdinTapButtonStyle())
+                        .aladdinTapFeedback(.light)
                         .accessibilityIdentifier("family_circle_settings_privacy")
 
                         Divider().background(Color.white.opacity(0.12))
@@ -3200,12 +3203,27 @@ struct WhereIsPhoneScreen: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                         .accessibilityIdentifier("where_phone_day_journal_date")
 
-                    Picker("", selection: $journalPeriod) {
+                    // Q6: custom chips — inactive light text; active dark on white (readable on dark canvas).
+                    HStack(spacing: Spacing.s) {
                         ForEach(JournalPeriod.allCases) { period in
-                            Text(localizationManager.localized(period.titleKey)).tag(period)
+                            let selected = journalPeriod == period
+                            Button {
+                                HapticFeedback.selection()
+                                journalPeriod = period
+                            } label: {
+                                Text(localizationManager.localized(period.titleKey))
+                                    .font(AladdinFamilyType.caption(weight: .semibold))
+                                    .foregroundColor(selected ? Color.backgroundDark : Color.white.opacity(0.90))
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 8)
+                                    .background(
+                                        Capsule()
+                                            .fill(selected ? Color.white : Color.white.opacity(0.14))
+                                    )
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
-                    .pickerStyle(.segmented)
                     .padding(.horizontal, Spacing.m)
                     .accessibilityIdentifier("where_phone_day_journal_period")
 
@@ -3428,12 +3446,29 @@ struct WhereIsPhoneScreen: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.secondaryGold)
                         .fixedSize(horizontal: false, vertical: true)
-                    Slider(
-                        value: $journalIndex,
-                        in: 0...Double(trail.count - 1),
-                        step: 1
-                    )
-                    .tint(Color.secondaryGold)
+                    HStack(spacing: Spacing.m) {
+                        Button {
+                            journalIndex = max(0, journalIndex - 1)
+                            SelectionHaptic.selection()
+                        } label: {
+                            Image(systemName: "chevron.left.circle.fill")
+                                .font(.title3)
+                                .foregroundColor(.secondaryGold)
+                        }
+                        .disabled(journalIndex <= 0)
+                        Text("\(Int(journalIndex) + 1)/\(trail.count)")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundColor(.textSecondary)
+                        Button {
+                            journalIndex = min(Double(trail.count - 1), journalIndex + 1)
+                            SelectionHaptic.selection()
+                        } label: {
+                            Image(systemName: "chevron.right.circle.fill")
+                                .font(.title3)
+                                .foregroundColor(.secondaryGold)
+                        }
+                        .disabled(Int(journalIndex) >= trail.count - 1)
+                    }
                     .accessibilityIdentifier("where_phone_day_journal_scrub")
                 }
                 ForEach(trail) { event in
@@ -4512,16 +4547,31 @@ struct WhereIsPhoneScreen: View {
                         .foregroundColor(.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if todayTrail.count > 1 {
-                        Slider(
-                            value: $journalIndex,
-                            in: 0...Double(todayTrail.count - 1),
-                            step: 1
-                        )
-                        .tint(Color.secondaryGold)
-                        .accessibilityIdentifier("where_phone_journal_scrub")
-                        .onChange(of: journalIndex) { _ in
-                            SelectionHaptic.selection()
+                        // Avoid large white iOS Slider track on dark glass (looked like a «blob»).
+                        HStack(spacing: Spacing.m) {
+                            Button {
+                                journalIndex = max(0, journalIndex - 1)
+                                SelectionHaptic.selection()
+                            } label: {
+                                Image(systemName: "chevron.left.circle.fill")
+                                    .font(.title3)
+                                    .foregroundColor(.secondaryGold)
+                            }
+                            .disabled(journalIndex <= 0)
+                            Text("\(Int(journalIndex) + 1)/\(todayTrail.count)")
+                                .font(.caption.monospacedDigit().weight(.semibold))
+                                .foregroundColor(.textSecondary)
+                            Button {
+                                journalIndex = min(Double(todayTrail.count - 1), journalIndex + 1)
+                                SelectionHaptic.selection()
+                            } label: {
+                                Image(systemName: "chevron.right.circle.fill")
+                                    .font(.title3)
+                                    .foregroundColor(.secondaryGold)
+                            }
+                            .disabled(Int(journalIndex) >= todayTrail.count - 1)
                         }
+                        .accessibilityIdentifier("where_phone_journal_scrub")
                     }
                     ForEach(todayTrail) { event in
                         Text(trailLine(event))

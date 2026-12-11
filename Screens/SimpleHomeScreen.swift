@@ -30,7 +30,6 @@ struct SimpleHomeScreen: View {
     @State private var childMinutesEnabled = true
     @State private var showWherePhone = false
     /// One light tap when Aladdin start is the screen that came forward. Closing «Где семья» does not tap again.
-    @State private var homeEntryHapticArmed = false
     /// Family strip inputs: Keychain/JWT/roster decode must not run inside `body`
     /// (IPS build 30: SimpleHome body → FamilyLocalStore on main → 0x8BADF00D under the Day Journal).
     @State private var familyStripRosterCount = 0
@@ -127,7 +126,7 @@ struct SimpleHomeScreen: View {
         }
         .navigationBarHidden(true)
         .onAppear {
-            playHomeEntryHapticIfNeeded()
+            HomeEntryHaptic.playIfNeeded(reduceMotion: reduceMotion, blocked: showWherePhone)
             PayPainsSoftReviewPrompt.recordUsageDay()
             if PayPainsSoftReviewPrompt.shouldPresent {
                 showSoftReview = true
@@ -141,9 +140,9 @@ struct SimpleHomeScreen: View {
         }
         .onChange(of: scenePhase) { phase in
             if phase == .background {
-                homeEntryHapticArmed = false
+                HomeEntryHaptic.resetForNextForeground()
             } else if phase == .active {
-                playHomeEntryHapticIfNeeded()
+                HomeEntryHaptic.playIfNeeded(reduceMotion: reduceMotion, blocked: showWherePhone)
             }
         }
         .onDisappear {
@@ -509,12 +508,6 @@ struct SimpleHomeScreen: View {
                 print("HERO_ROTATE tick idx=\(hybridHeroIndex)/\(Self.hybridHeroAssetNames.count) loaded=\(loaded) frame_ok=\(ok) name=\(name)")
             }
         }
-    }
-
-    private func playHomeEntryHapticIfNeeded() {
-        guard scenePhase == .active, !showWherePhone, !homeEntryHapticArmed else { return }
-        homeEntryHapticArmed = true
-        HapticFeedback.impact(reduceMotion ? .soft : .light)
     }
 
     private func hybridGlassDoor(

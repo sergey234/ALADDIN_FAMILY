@@ -1,23 +1,39 @@
 import SwiftUI
 
-/// P1-11 — предупреждение при ≥80% дневного лимита сообщений или голоса.
+/// Hero message hard-limit banner (no remaining-count soft warnings).
 struct CompanionUsageBanner: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
+    @EnvironmentObject private var navigationManager: NavigationManager
     let usage: CompanionUsageSnapshot?
 
     var body: some View {
         if let banner = bannerContent {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: banner.icon)
-                    .foregroundStyle(banner.tint)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(banner.title)
-                        .font(.subheadline.bold())
-                    Text(banner.message)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: banner.icon)
+                        .foregroundStyle(banner.tint)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(banner.title)
+                            .font(.subheadline.bold())
+                        Text(banner.message)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                if banner.offersTariffs {
+                    Button {
+                        navigationManager.navigateTo(.tariffs)
+                    } label: {
+                        Text(localizationManager.localized("tariffs_purchase_button"))
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(banner.tint)
+                    .accessibilityIdentifier("companion_usage_limit_tariffs_cta")
+                }
             }
             .padding(12)
             .background(banner.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
@@ -25,7 +41,7 @@ struct CompanionUsageBanner: View {
                 RoundedRectangle(cornerRadius: 12)
                     .stroke(banner.tint.opacity(0.35), lineWidth: 1)
             )
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
             .accessibilityLabel("\(banner.title). \(banner.message)")
         }
     }
@@ -37,7 +53,8 @@ struct CompanionUsageBanner: View {
                 icon: "exclamationmark.octagon.fill",
                 tint: .red,
                 title: localizationManager.localized("companion_usage_msg_limit_title"),
-                message: localizationManager.localized("companion_usage_msg_limit_body")
+                message: localizationManager.localized("companion_usage_msg_limit_body"),
+                offersTariffs: true
             )
         }
         if usage.voiceLimitReached {
@@ -45,36 +62,11 @@ struct CompanionUsageBanner: View {
                 icon: "mic.slash.fill",
                 tint: .orange,
                 title: localizationManager.localized("companion_usage_voice_limit_title"),
-                message: localizationManager.localized("companion_usage_voice_limit_body")
+                message: localizationManager.localized("companion_usage_voice_limit_body"),
+                offersTariffs: false
             )
         }
-        if usage.shouldWarnMessages {
-            let left = max(0, usage.messagesDailyCap - usage.messagesToday)
-            return BannerModel(
-                icon: "bubble.left.and.bubble.right.fill",
-                tint: .purple,
-                title: localizationManager.localized("companion_usage_msg_warn_title"),
-                message: String(
-                    format: localizationManager.localized("companion_usage_msg_warn_body"),
-                    usage.messagesUsagePercent,
-                    left
-                )
-            )
-        }
-        if usage.shouldWarnVoice {
-            let leftSec = max(0, usage.voiceDailyCapSeconds - usage.voiceSecondsToday)
-            let leftMin = max(1, leftSec / 60)
-            return BannerModel(
-                icon: "waveform",
-                tint: .indigo,
-                title: localizationManager.localized("companion_usage_voice_warn_title"),
-                message: String(
-                    format: localizationManager.localized("companion_usage_voice_warn_body"),
-                    leftMin,
-                    usage.voiceUsagePercent
-                )
-            )
-        }
+        // Soft remaining-count warnings intentionally disabled (owner GO).
         return nil
     }
 
@@ -83,5 +75,6 @@ struct CompanionUsageBanner: View {
         let tint: Color
         let title: String
         let message: String
+        let offersTariffs: Bool
     }
 }

@@ -43,12 +43,95 @@ enum GeofenceEventStore {
         }
     }
 
+    /// Flip-flop + same-direction spam window (GPS jitter at fence edge).
+    private static let hysteresisSeconds: TimeInterval = 240
+    /// Confirm enter/exit after staying that way (reduces 1-minute flip-flops).
+    private static let dwellConfirmSeconds: TimeInterval = 75
+    private static let lastEventPrefix = "geofence_last_event_v2_"
+    private static var pendingConfirmTasks: [String: Task<Void, Never>] = [:]
+
+    /// Entry from CoreLocation — schedules dwell confirm, then commits once.
+    @MainActor
     static func record(
         regionIdentifier: String,
         isArrival: Bool,
         localization: LocalizationManager = .shared
     ) {
         purgeOlderThanRetention()
+
+        // Q10: ignore poor GPS accuracy (jitter spam).
+        if let loc = LocationManager.shared.currentLocation {
+            let acc = loc.horizontalAccuracy
+            if acc < 0 || acc > 80 {
+                print("ℹ️ GeofenceEventStore: skip bad accuracy=\(Int(acc))m region=\(regionIdentifier)")
+                return
+            }
+        }
+
+        // Cancel opposite / superseded pending confirm for this region.
+        let pendingKey = regionIdentifier
+        pendingConfirmTasks[pendingKey]?.cancel()
+        pendingConfirmTasks[pendingKey] = Task { @MainActor in
+            let wantedArrival = isArrival
+            try? await Task.sleep(nanoseconds: UInt64(dwellConfirmSeconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+
+            if let region = LocationManager.shared.monitoredRegions[regionIdentifier],
+               let loc = LocationManager.shared.currentLocation {
+                let inside = region.contains(loc.coordinate)
+                if inside != wantedArrival {
+                    print(
+                        "ℹ️ GeofenceEventStore: dwell cancel \(regionIdentifier) " +
+                        "wanted=\(wantedArrival ? "in" : "out") now=\(inside ? "in" : "out")"
+                    )
+                    pendingConfirmTasks[pendingKey] = nil
+                    return
+                }
+            }
+
+            commitConfirmed(
+                regionIdentifier: regionIdentifier,
+                isArrival: wantedArrival,
+                localization: localization
+            )
+            pendingConfirmTasks[pendingKey] = nil
+        }
+        print(
+            "ℹ️ GeofenceEventStore: dwell arm \(regionIdentifier) " +
+            "\(isArrival ? "in" : "out") +\(Int(dwellConfirmSeconds))s"
+        )
+    }
+
+    @MainActor
+    private static func commitConfirmed(
+        regionIdentifier: String,
+        isArrival: Bool,
+        localization: LocalizationManager
+    ) {
+        // Hysteresis: skip opposite OR same-direction bounce within window.
+        let hystKey = "\(lastEventPrefix)\(regionIdentifier)"
+        let defaults = UserDefaults.standard
+        if let raw = defaults.string(forKey: hystKey) {
+            let parts = raw.split(separator: "|", maxSplits: 1)
+            if parts.count == 2,
+               let ts = Double(parts[0]) {
+                let wasArrival = parts[1] == "in"
+                let age = Date().timeIntervalSince1970 - ts
+                if age < hysteresisSeconds {
+                    if wasArrival == isArrival {
+                        print("ℹ️ GeofenceEventStore: same-direction dedupe \(regionIdentifier) age=\(Int(age))s")
+                        return
+                    }
+                    print("ℹ️ GeofenceEventStore: hysteresis skip \(regionIdentifier) \(isArrival ? "in" : "out") age=\(Int(age))s")
+                    return
+                }
+            }
+        }
+        defaults.set(
+            "\(Date().timeIntervalSince1970)|\(isArrival ? "in" : "out")",
+            forKey: hystKey
+        )
+
         let resolved = resolveGeofenceName(regionId: regionIdentifier, localization: localization)
         let name = resolved.displayName
         let formatter = DateFormatter()
@@ -90,6 +173,11 @@ enum GeofenceEventStore {
             FamilyShieldWeekDigestStore.recordSchoolArrival()
         }
 
+        // Trip often ends when arriving home — don't wait for silent GPS.
+        if isArrival {
+            FamilyMapAutoTripTracker.finalizeOnPlaceArrivalIfNeeded()
+        }
+
         // W5 hybrid: local banner for every place enter/exit (not only home/school).
         let pushTitleKey: String
         let pushBodyKey: String
@@ -125,20 +213,44 @@ enum GeofenceEventStore {
             }
         }
 
-        let correlation = "geofence-\(regionIdentifier)-\(isArrival ? "in" : "out")-\(Int(Date().timeIntervalSince1970 / 60))"
-        NotificationManager.shared.sendLocalNotification(
-            title: localization.localized(pushTitleKey),
-            body: String(format: localization.localized(pushBodyKey), name),
-            category: .family,
-            userInfo: [
-                "type": typeKey,
-                "event_id": correlation,
-                "correlation_id": correlation,
-                "deepLink": "aladdin://family/location",
-                "priority": "high"
-            ],
-            delay: 0.2
-        )
+        // Q10/Q12: throttle local banner separately (was spam on fence jitter). Soft/API keep own keys.
+        if GeofenceFamilyBridge.shouldLocalBanner(
+            regionId: regionIdentifier,
+            isArrival: isArrival
+        ) {
+            let person = GeofenceFamilyBridge.personDisplayName(localization: localization)
+            let body: String = {
+                // Place templates: person + place. Home/school arrival: person only.
+                switch pushBodyKey {
+                case "geofence_place_arrived_body", "geofence_place_left_body":
+                    return String(
+                        format: localization.localized(pushBodyKey),
+                        person,
+                        name
+                    )
+                default:
+                    return String(
+                        format: localization.localized(pushBodyKey),
+                        person
+                    )
+                }
+            }()
+            let correlation = "geofence-\(regionIdentifier)-\(isArrival ? "in" : "out")-\(Int(Date().timeIntervalSince1970 / 600))"
+            NotificationManager.shared.sendLocalNotification(
+                title: localization.localized(pushTitleKey),
+                body: body,
+                category: .family,
+                userInfo: [
+                    "type": typeKey,
+                    "event_id": correlation,
+                    "correlation_id": correlation,
+                    "deepLink": "aladdin://family/location",
+                    "priority": "high",
+                    "display_name": person
+                ],
+                delay: 0.2
+            )
+        }
 
         // Soft chat (throttled) + dedicated parent APNs path (L4 — needs server deploy GO).
         Task { @MainActor in
@@ -223,11 +335,13 @@ enum GeofenceEventStore {
     }
 
     /// QA-05 A: place name from settings → address → reverse-geocode street (async).
+    /// Never push the raw «Геозона» label when a softer fallback exists («Моё место»).
     private static func resolveGeofenceName(
         regionId: String,
         localization: LocalizationManager
     ) -> ResolvedPlaceName {
         let generic = localization.localized("family_geofence")
+        let softFallback = localization.localized("geofences_current_place_name")
         let coords = GeofenceGeocodingService.loadStoredCoordinatesMap()
         let geofencesKey = "geofences_settings"
         if let data = UserDefaults.standard.data(forKey: geofencesKey),
@@ -236,7 +350,11 @@ enum GeofenceEventStore {
                $0.id.uuidString.caseInsensitiveCompare(regionId) == .orderedSame
            }) {
             let trimmedName = match.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedName.isEmpty, trimmedName.caseInsensitiveCompare(generic) != .orderedSame {
+            let looksGeneric = trimmedName.isEmpty
+                || trimmedName.caseInsensitiveCompare(generic) == .orderedSame
+                || trimmedName.lowercased() == "geofence"
+                || trimmedName.lowercased() == "геозона"
+            if !looksGeneric {
                 return ResolvedPlaceName(
                     displayName: trimmedName,
                     needsStreetFallback: false,
@@ -252,7 +370,7 @@ enum GeofenceEventStore {
                 )
             }
             return ResolvedPlaceName(
-                displayName: generic,
+                displayName: softFallback,
                 needsStreetFallback: coords[match.id] != nil,
                 coordinate: coords[match.id]
             )
@@ -263,7 +381,7 @@ enum GeofenceEventStore {
            regionId.caseInsensitiveCompare(generic) != .orderedSame {
             return ResolvedPlaceName(displayName: regionId, needsStreetFallback: false, coordinate: nil)
         }
-        return ResolvedPlaceName(displayName: generic, needsStreetFallback: false, coordinate: nil)
+        return ResolvedPlaceName(displayName: softFallback, needsStreetFallback: false, coordinate: nil)
     }
 
     /// Write only on change: reads run inside SwiftUI `body`, and on iOS ≤16 any UserDefaults

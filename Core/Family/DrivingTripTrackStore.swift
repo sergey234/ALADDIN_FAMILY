@@ -31,8 +31,33 @@ enum DrivingTripTrackStore {
     }
 
     static func begin(tripId: String, location: CLLocation) {
+        begin(tripId: tripId, locations: [location])
+    }
+
+    /// Seed a trip with buffered pre-start fixes (departure watch), then keep sampling.
+    static func begin(tripId: String, locations: [CLLocation]) {
         activeTripId = tripId
-        replace(tripId: tripId, points: [point(from: location)])
+        var pts: [DrivingRoutePoint] = []
+        for loc in locations {
+            let p = point(from: loc)
+            guard p.isValid else { continue }
+            if let last = pts.last {
+                let d = CLLocation(latitude: last.latitude, longitude: last.longitude)
+                    .distance(from: CLLocation(latitude: p.latitude, longitude: p.longitude))
+                if d < 15 { continue }
+            }
+            pts.append(p)
+        }
+        if pts.isEmpty, let last = locations.last {
+            pts = [point(from: last)].filter(\.isValid)
+        }
+        replace(tripId: tripId, points: pts)
+    }
+
+    /// Resume an existing track after a short stop (segment stitch).
+    static func reactivate(tripId: String) {
+        guard !load(tripId: tripId).isEmpty else { return }
+        activeTripId = tripId
     }
 
     static func append(tripId: String, coordinate: CLLocationCoordinate2D) {

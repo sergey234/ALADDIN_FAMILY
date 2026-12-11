@@ -31,6 +31,8 @@ struct MainScreen: View {
     @EnvironmentObject private var subscriptionManager: SubscriptionManager
     @EnvironmentObject private var localizationManager: LocalizationManager
     @EnvironmentObject private var navigationManager: NavigationManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sizeCategory) private var sizeCategory
     @AppStorage(AliveIconDiscStyle.storageKey) private var iconDiscStyleRaw: String = AliveIconDiscStyle.defaultStyle.rawValue
     @State private var profileImage: UIImage? = nil
     @AppStorage("subscription_expires_at_iso") private var subscriptionExpiresAtIso: String = ""
@@ -65,21 +67,9 @@ struct MainScreen: View {
                 HStack {
                     // Логотип и контент - ЛЕВЫЙ УГОЛ
                     HStack(spacing: 10) {
-                        // ✅ Логотип с ободком из онбординга (как на странице 7)
+                        // Q1: слева всегда логотип приложения (не аватар профиля).
                         Group {
-                            if let profileImage = profileImage {
-                                // Используем изображение профиля если есть
-                                Image(uiImage: profileImage)
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                                    .frame(width: 44, height: 44)
-                                    .clipShape(Circle())
-                                    .overlay(
-                                        Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 3) // ✅ Золотой ободок (пропорционально 14px для 140x140)
-                                    )
-                            } else if UIImage(named: "app_icon") != nil || UIImage(named: "AppIcon") != nil {
-                                // Используем логотип из Assets
+                            if UIImage(named: "app_icon") != nil || UIImage(named: "AppIcon") != nil {
                                 Image("app_icon")
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
@@ -87,10 +77,9 @@ struct MainScreen: View {
                                     .clipShape(Circle())
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 3) // ✅ Золотой ободок
+                                            .stroke(Color.secondaryGold, lineWidth: 3)
                                     )
                             } else {
-                                // Fallback - единорог с золотым ободком
                                 Circle()
                                     .fill(Color.secondaryGold.opacity(0.2))
                                     .frame(width: 44, height: 44)
@@ -100,7 +89,7 @@ struct MainScreen: View {
                                     )
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 3) // ✅ Золотой ободок
+                                            .stroke(Color.secondaryGold, lineWidth: 3)
                                     )
                             }
                         }
@@ -251,6 +240,7 @@ struct MainScreen: View {
             await AppStoreReviewPrompt.considerSystemPromptFromQuietScreen()
         }
         .onAppear {
+            HomeEntryHaptic.playIfNeeded(reduceMotion: reduceMotion)
             // perf-1-01: subscription sync отложен — не блокирует первый кадр (.task уже вызвал onAppear).
             guard hasAppeared else { return }
             Task {
@@ -260,9 +250,13 @@ struct MainScreen: View {
             }
         }
         .onChange(of: scenePhase) { newPhase in
-            guard newPhase == .active else { return }
-            Task { await subscriptionManager.syncSubscriptionOnMainScreenAppear() }
-            mainViewModel.requestRefreshDebounced()
+            if newPhase == .background {
+                HomeEntryHaptic.resetForNextForeground()
+            } else if newPhase == .active {
+                HomeEntryHaptic.playIfNeeded(reduceMotion: reduceMotion)
+                Task { await subscriptionManager.syncSubscriptionOnMainScreenAppear() }
+                mainViewModel.requestRefreshDebounced()
+            }
         }
         .onChange(of: localizationManager.currentLanguage) { _ in
             Task { await updateExpirationTextCache(from: subscriptionExpiresAtIso) }
@@ -442,212 +436,28 @@ struct MainScreen: View {
     
     private var homeContent: some View {
         ScrollView(.vertical, showsIndicators: true) {
-            VStack(spacing: 20) {
-                        // Карточки функций - сетка 2 колонки
-                        LazyVGrid(columns: [
-                            GridItem(.flexible()),
-                            GridItem(.flexible())
-                        ], spacing: 15) {
-                            // Защита Aladdin карточка (вместо VPN)
-                            Button(action: {
-                                HapticFeedback.impact(.light)
-                                navigationManager.navigateTo(.networkProtection)
-                            }) {
-                                VStack(spacing: 8) {
-                                    HStack(spacing: 8) {
-                                        AliveGlyph(id: .protect, size: 40) {
-                                            Text("🛡️")
-                                                .font(.system(size: 28))
-                                        }
-                                        .accessibilityLabel("Иконка защиты")
-                                        Text(antivirusEnabled ? "🟢" : "🔴")
-                                            .font(.system(size: 22))
-                                            .accessibilityLabel(antivirusEnabled ? "Статус: Активен" : "Статус: Отключен")
-                                    }
-                                    
-                                    Text(localizationManager.localized("main_antivirus_title"))
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundColor(.white)
-                                        .accessibilityLabel("Название: Защита Aladdin")
-                                    
-                                    Text(localizationManager.localized("main_antivirus_subtitle"))
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.white.opacity(0.8))
-                                        .accessibilityLabel("Описание: Защита устройств")
-                                }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 100)
-                                .aladdinProductCard(cornerRadius: 10)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .accessibilityIdentifier("main_nav_network_protection")
-                            .accessibilityLabel("Защита Aladdin - \(antivirusEnabled ? "Активен" : "Отключен")")
-                            .accessibilityHint("Нажмите для открытия экрана защиты")
-                            
-                            // Тарифы карточка
-                            Button(action: {
-                                HapticFeedback.impact(.light)
-                                navigationManager.navigateTo(.tariffs)
-                            }) {
-                                VStack(spacing: 8) {
-                                    AliveGlyph(id: .tariff, size: 40) {
-                                        Text("💎")
-                                            .font(.system(size: 28))
-                                    }
-                                    .accessibilityLabel("Иконка тарифов")
-                                    
-                                    Text(localizationManager.localized("main_tariffs"))
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundColor(.white)
-                                        .accessibilityLabel("Название: Тарифы")
-                                    
-                                    Text(localizationManager.localized("main_tariffs_subtitle"))
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.white.opacity(0.8))
-                                        .accessibilityLabel("Описание: Выбор плана")
-                                }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 100)
-                                .aladdinProductCard(cornerRadius: 10)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .accessibilityIdentifier("main_nav_tariffs")
-                            .accessibilityLabel("Тарифы - Выбор плана")
-                            .accessibilityHint("Нажмите для открытия экрана тарифов")
-
-                            // P2-14 — Senior 60+: тёплый вход в Companion (Аладдин, calm).
-                            // Hidden on mainland China App Store (AIGC compliance).
-                            if AppConfig.isCompanionAvailable {
-                                Button(action: {
-                                    HapticFeedback.impact(.light)
-                                    UserDefaults.standard.set(true, forKey: "companion_senior_entry")
-                                    CompanionHeroRouter.markUserOverride(characterId: "aladdin")
-                                    navigationManager.navigateToCompanionHome(returnTo: .main)
-                                }) {
-                                    VStack(spacing: 8) {
-                                        AliveGlyph(id: .senior60, size: 40) {
-                                            Text("🧓")
-                                                .font(.system(size: 28))
-                                        }
-                                        Text(localizationManager.localized("main_senior_companion_title"))
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .foregroundColor(.white)
-                                            .multilineTextAlignment(.center)
-                                        Text(localizationManager.localized("main_senior_companion_subtitle"))
-                                            .font(.system(size: 10))
-                                            .foregroundColor(.white.opacity(0.8))
-                                            .multilineTextAlignment(.center)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 100)
-                                    .aladdinProductCard(cornerRadius: 10)
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                                .accessibilityIdentifier("main_nav_senior_companion")
-                            }
-
-                            // Аналитика карточка (через NavigationManager)
-                            Button(action: {
-                                HapticFeedback.impact(.light)
-                                navigationManager.navigateTo(.analytics)
-                            }) {
-                                VStack(spacing: 8) {
-                                    AliveGlyph(id: .analytics, size: 40) {
-                                        Text("📊")
-                                            .font(.system(size: 28))
-                                    }
-                                    
-                                    Text(localizationManager.localized("main_analytics"))
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundColor(.white)
-                                    
-                                    Text(localizationManager.localized("main_analytics_subtitle"))
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.white.opacity(0.8))
-                                }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 100)
-                                .aladdinProductCard(cornerRadius: 10)
-                            }
-                            
-                            // Настройки — через NavigationManager (не NavigationLink: иначе «Назад» → dismiss → ложный онбординг).
-                            Button(action: {
-                                HapticFeedback.impact(.light)
-                                navigationManager.navigateTo(.settings)
-                            }) {
-                                VStack(spacing: 8) {
-                                    AliveGlyph(id: .settings, size: 40) {
-                                        Text("⚙️")
-                                            .font(.system(size: 28))
-                                    }
-                                    
-                                    Text(localizationManager.localized("main_settings"))
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundColor(.white)
-                                    
-                                    Text(localizationManager.localized("main_settings_subtitle"))
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.white.opacity(0.8))
-                                }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 100)
-                                .aladdinProductCard(cornerRadius: 10)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("main_nav_settings")
-
-                            // Удобный режим — прямой вход (не «Ещё»; «Защитить родителей» — внутри Удобного → Ещё).
-                            // QA16 B2: лёгкий золотой акцент, чтобы карточка выделялась в сетке.
-                            Button(action: {
-                                HapticFeedback.impact(.light)
-                                navigationManager.navigateToSimpleHome()
-                            }) {
-                                VStack(spacing: 4) {
-                                    Text(localizationManager.localized("main_simple_badge"))
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundColor(.backgroundDark)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Color.secondaryGold)
-                                        .clipShape(Capsule())
-                                    AliveGlyph(id: .simpleHome, size: 32) {
-                                        Text("🏠")
-                                            .font(.system(size: 24))
-                                    }
-                                    Text(localizationManager.localized("main_simple_version_title"))
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundColor(.secondaryGold)
-                                        .multilineTextAlignment(.center)
-                                        .lineLimit(2)
-                                        .minimumScaleFactor(0.85)
-                                    Text(localizationManager.localized("main_simple_version_subtitle"))
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.white.opacity(0.9))
-                                        .multilineTextAlignment(.center)
-                                        .lineLimit(2)
-                                        .minimumScaleFactor(0.85)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 8)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 112)
-                                .aladdinProductCard(cornerRadius: 10)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .stroke(Color.secondaryGold, lineWidth: 2)
-                                )
-                                .background(
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .fill(Color.secondaryGold.opacity(0.18))
-                                )
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .accessibilityIdentifier("main_nav_simple_home")
-                            .accessibilityLabel(localizationManager.localized("main_simple_version_title"))
-                            .accessibilityHint(localizationManager.localized("main_simple_version_subtitle"))
+            VStack(spacing: Spacing.l) {
+                if sizeCategory.isAccessibilityCategory {
+                    mainOrbitA11yFallbackList
+                } else {
+                    MainOrbitBlock(
+                        doors: mainOrbitDoorSpecs,
+                        slotsUsed: subscriptionManager.effectiveFamilyDisplay().slotsUsed,
+                        slotsMax: subscriptionManager.effectiveFamilyDisplay().slotsMax,
+                        antivirusEnabled: antivirusEnabled,
+                        reduceMotion: reduceMotion,
+                        onHubTap: {
+                            navigationManager.navigateTo(.family)
                         }
-                        .padding(.horizontal, 20)
+                    )
+                    .environmentObject(localizationManager)
+
+                    MainOrbitStartCTA(reduceMotion: reduceMotion) {
+                        navigationManager.navigateToSimpleHome()
+                    }
+                    .environmentObject(localizationManager)
+                    .padding(.horizontal, Spacing.s)
+                }
 
                         // FAMILY статус - большая карточка
                         VStack(spacing: 12) {
@@ -741,6 +551,7 @@ struct MainScreen: View {
                                         status: mainViewModel.familyProtectionStatus,
                                         localizationManager: localizationManager,
                                         action: {
+                                            HapticFeedback.impact(reduceMotion ? .soft : .light)
                                             navigationManager.navigateTo(.family)
                                         }
                                     )
@@ -909,26 +720,34 @@ struct MainScreen: View {
                             }
                             .environmentObject(localizationManager)
                             
-                            // Кнопки действий
+                            // Кнопки действий — стеклянно-золотой язык (§15)
                             HStack(spacing: 8) {
                                 Button(action: {
-                                    HapticFeedback.impact(.light)
+                                    HapticFeedback.impact(reduceMotion ? .soft : .light)
                                     navigationManager.navigateTo(.family)
                                 }) {
                                     Text(localizationManager.localized("main_family_manage"))
                                         .font(.system(size: 11, weight: .bold))
                                         .foregroundColor(.secondaryGold)
                                         .frame(maxWidth: .infinity)
-                                        .frame(height: 32)
+                                        .frame(height: 36)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 8)
-                                                .fill(Color.black)
+                                            RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
+                                                .fill(.ultraThinMaterial)
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
+                                                        .fill(Color.black.opacity(0.55))
+                                                )
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
+                                                        .stroke(Color.secondaryGold.opacity(0.55), lineWidth: 1.5)
+                                                )
                                         )
                                 }
                                 .accessibilityIdentifier("main_nav_family_manage")
                                 
                                 Button(action: {
-                                    HapticFeedback.impact(.light)
+                                    HapticFeedback.impact(reduceMotion ? .soft : .light)
                                     // Та же семья: помечаем admin-add, чтобы createFamily() вызвал addFamilyMember, а не family/create
                                     let fid = (FamilyLocalStore.loadPersistedFamilyId() ?? "")
                                         .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -940,23 +759,27 @@ struct MainScreen: View {
                                 }) {
                                     Text(localizationManager.localized("main_family_add_member"))
                                         .font(.system(size: 11, weight: .bold))
-                                        .foregroundColor(.black)
+                                        .foregroundColor(.secondaryGold)
                                         .frame(maxWidth: .infinity)
-                                        .frame(height: 32)
+                                        .frame(height: 36)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 8)
-                                                .fill(Color.black.opacity(0.2))
+                                            RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
+                                                .fill(.ultraThinMaterial)
                                                 .overlay(
-                                                    RoundedRectangle(cornerRadius: 8)
-                                                        .stroke(Color.black, lineWidth: 2)
+                                                    RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
+                                                        .fill(Color.black.opacity(0.55))
+                                                )
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
+                                                        .stroke(Color.secondaryGold.opacity(0.55), lineWidth: 1.5)
                                                 )
                                         )
                                 }
                             }
                         }
-                        .padding(12)
+                        .padding(Spacing.s)
                         .background(
-                            RoundedRectangle(cornerRadius: 12)
+                            RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
                                 .fill(
                                     LinearGradient(
                                         colors: [currentTariffColor, currentTariffColor.opacity(0.85)],
@@ -964,117 +787,34 @@ struct MainScreen: View {
                                         endPoint: .bottomTrailing
                                     )
                                 )
+                                // Matte glass like Start CTA / orbit doors (tariff color still shows through).
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(currentTariffColor.opacity(0.6), lineWidth: 2)
+                                    RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
+                                        .fill(.ultraThinMaterial)
+                                        .opacity(0.42)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
+                                        .fill(Color.white.opacity(0.08))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
+                                        .stroke(Color.secondaryGold.opacity(0.78), lineWidth: 2)
                                 )
                         )
-                        .shadow(color: currentTariffColor.opacity(0.4), radius: 10, x: 0, y: 4)
+                        .shadow(color: currentTariffColor.opacity(0.35), radius: 10, x: 0, y: 4)
                         // Тот же epoch, что у строки тарифа: на девайсе SwiftUI иначе не пересобирает градиент/тень по `currentTariffColor`.
                         .id("family_tariff_card_\(subscriptionManager.subscriptionDisplayEpoch)_\(tariffRowViewIdentity)")
-                        .padding(.horizontal, 20)
+                        .accessibilityIdentifier("main_family_status_card")
                         
-                        // Chat switcher + contextual quick entry (ненавязчиво рядом с чатом).
-                        // Mainland China (`CHN`): Family Chat + AI Assistant hidden (ASC compliance).
-                        if AppConfig.isFamilyChatAvailable || AppConfig.isAIAssistantAvailable {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                ForEach(HomeChatDestination.allCases.filter { destination in
-                                    switch destination {
-                                    case .family: return AppConfig.isFamilyChatAvailable
-                                    case .ai: return AppConfig.isAIAssistantAvailable
-                                    }
-                                }, id: \.rawValue) { destination in
-                                    let isSelected = (HomeChatDestination(rawValue: homeChatDestinationRaw) ?? .family) == destination
-                                    Button(action: {
-                                        HapticFeedback.selection()
-                                        homeChatDestinationRaw = destination.rawValue
-                                    }) {
-                                        Text(
-                                            destination == .family
-                                            ? localizationManager.localized("main_home_chat_segment_family")
-                                            : localizationManager.localized("main_home_chat_segment_ai")
-                                        )
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .foregroundColor(isSelected ? .black : .white.opacity(0.82))
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 8)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 10)
-                                                    .fill(isSelected ? currentTariffColor.opacity(0.88) : Color.black.opacity(0.16))
-                                            )
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 10)
-                                                    .stroke(isSelected ? Color.black.opacity(0.24) : Color.white.opacity(0.18), lineWidth: 1)
-                                            )
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.horizontal, 4)
 
-                            Button(action: {
-                                let current = HomeChatDestination(rawValue: homeChatDestinationRaw) ?? .family
-                                switch current {
-                                case .family:
-                                    navigationManager.navigateTo(.familyChat)
-                                case .ai:
-                                    navigationManager.navigateTo(.aiAssistant)
-                                }
-                            }) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                let current = HomeChatDestination(rawValue: homeChatDestinationRaw) ?? .family
-                                Text(
-                                    current == .family
-                                    ? localizationManager.localized("main_home_chat_segment_family")
-                                    : localizationManager.localized("main_ai_assistant_title")
-                                )
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundColor(.secondaryGold)
-                                
-                                Text(
-                                    current == .family
-                                    ? localizationManager.localized("main_home_quick_entry_family")
-                                    : localizationManager.localized("main_ai_assistant_greeting")
-                                )
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.white.opacity(0.9))
-                                
-                                TextField(
-                                    current == .family
-                                    ? localizationManager.localized("main_home_chat_placeholder_family")
-                                    : localizationManager.localized("main_ai_assistant_placeholder"),
-                                    text: $aiQuestion
-                                )
-                                    .font(.system(size: 11))
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .fill(Color.white.opacity(0.1))
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 16)
-                                                    .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                                            )
-                                    )
-                            }
-                            .padding(10)
-                            .aladdinProductCard(cornerRadius: 10)
-                        }
-                        }
-                        .id("home_chat_segments_\(subscriptionManager.subscriptionDisplayEpoch)_\(tariffRowViewIdentity)")
-                        .accessibilityIdentifier("main_nav_ai_assistant")
-                        .padding(.horizontal, 20)
-                        }
-                        
-                    }
-                }
+            }
+            .padding(.horizontal, Spacing.l)
+            .padding(.top, Spacing.m)
+            .padding(.bottom, Spacing.xl)
+        }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Основной контент приложения")
-                .onAppear {
-                    applyHomeChatDefaultModeIfNeeded()
-                }
                 // Production-safe: обновляем Family stats/тариф сразу после подтверждённого удаления участника
                 .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("MainFamilyStatsForceRefresh"))) { _ in
                     // Debounce через orchestrator ViewModel (коалесим внешние триггеры)
@@ -1118,6 +858,199 @@ struct MainScreen: View {
                     mainViewModel.requestRefreshDebounced()
                 }
                 .id("main_lang_\(localizationManager.currentLanguage.rawValue)")
+    }
+
+    /// CapCut `MainOrbit_Door_*` → circular scene assets (Start-like) → glyph last.
+    private func mainOrbitDoorArt(capCut: String, scenes: [String], glyph: String) -> String {
+        if UIImage(named: capCut) != nil { return capCut }
+        for name in scenes where UIImage(named: name) != nil {
+            return name
+        }
+        return glyph
+    }
+
+    /// Orbit doors for Main Variant C (gated set; angles recomputed in MainOrbitBlock).
+    private var mainOrbitDoorSpecs: [MainOrbitDoorSpec] {
+        var doors: [MainOrbitDoorSpec] = [
+            MainOrbitDoorSpec(
+                id: "main_orbit_door_safety",
+                titleKey: "main_orbit_door_safety",
+                hintKey: "main_orbit_door_safety_hint",
+                systemImage: "shield.fill",
+                aliveIcon: .protect,
+                imageName: mainOrbitDoorArt(
+                    capCut: "MainOrbit_Door_Safety",
+                    scenes: ["SimpleHome_Door_Check", "SimpleHome_Hero_R03_ShieldFirewall"],
+                    glyph: "ICON_G1_A04_Protect_Glyph"
+                ),
+                badgeText: antivirusEnabled ? "🟢" : "🔴",
+                action: { navigationManager.navigateTo(.networkProtection) }
+            ),
+            MainOrbitDoorSpec(
+                id: "main_orbit_door_tariffs",
+                titleKey: "main_tariffs",
+                hintKey: "main_orbit_door_tariffs_hint",
+                systemImage: "diamond.fill",
+                aliveIcon: .tariff,
+                imageName: mainOrbitDoorArt(
+                    capCut: "MainOrbit_Door_Tariffs",
+                    scenes: ["ICON_ALIVE_HERO_H16_GoldLock"],
+                    glyph: "ICON_G1_A05_Tariff_Glyph"
+                ),
+                badgeText: nil,
+                action: { navigationManager.navigateTo(.tariffs) }
+            ),
+            MainOrbitDoorSpec(
+                id: "main_orbit_door_analytics",
+                titleKey: "main_analytics",
+                hintKey: "main_orbit_door_analytics_hint",
+                systemImage: "chart.bar.fill",
+                aliveIcon: .analytics,
+                imageName: mainOrbitDoorArt(
+                    capCut: "MainOrbit_Door_Analytics",
+                    scenes: ["ICON_ALIVE_HERO_H14_CalendarPencil", "ICON_ALIVE_HERO_ChildControl"],
+                    glyph: "ICON_G1_M03_Analytics_Glyph"
+                ),
+                badgeText: nil,
+                action: { navigationManager.navigateTo(.analytics) }
+            ),
+            MainOrbitDoorSpec(
+                id: "main_orbit_door_settings",
+                titleKey: "main_settings",
+                hintKey: "main_orbit_door_settings_hint",
+                systemImage: "gearshape.fill",
+                aliveIcon: .settings,
+                imageName: mainOrbitDoorArt(
+                    capCut: "MainOrbit_Door_Settings",
+                    scenes: ["SimpleHome_Hero_R05_ShieldVerify", "OnboardingCircle_CheckShield"],
+                    glyph: "ICON_G1_M04_Settings_Glyph"
+                ),
+                badgeText: nil,
+                action: { navigationManager.navigateTo(.settings) }
+            )
+        ]
+        if AppConfig.isFamilyChatAvailable {
+            doors.append(
+                MainOrbitDoorSpec(
+                    id: "main_orbit_door_family_chat",
+                    titleKey: "main_home_chat_segment_family",
+                    hintKey: "main_orbit_door_family_chat_hint",
+                    systemImage: "bubble.left.and.bubble.right.fill",
+                    aliveIcon: .famChat,
+                    imageName: mainOrbitDoorArt(
+                        capCut: "MainOrbit_Door_FamilyChat",
+                        scenes: ["ICON_ALIVE_HERO_CheckFamily", "ICON_ALIVE_HERO_H25_FamilyHugStand"],
+                        glyph: "ICON_G1_F02_Chat_Glyph"
+                    ),
+                    badgeText: nil,
+                    action: { navigationManager.navigateTo(.familyChat) }
+                )
+            )
+        }
+        if AppConfig.isAIAssistantAvailable {
+            doors.append(
+                MainOrbitDoorSpec(
+                    id: "main_orbit_door_ai_chat",
+                    titleKey: "main_home_chat_segment_ai",
+                    hintKey: "main_orbit_door_ai_chat_hint",
+                    systemImage: "sparkles",
+                    aliveIcon: .check,
+                    imageName: mainOrbitDoorArt(
+                        capCut: "MainOrbit_Door_AIChat",
+                        scenes: ["ICON_ALIVE_HERO_CheckScam", "SimpleHome_Hero_R05_ShieldVerify"],
+                        glyph: "ICON_ALIVE_HERO_CheckScam"
+                    ),
+                    badgeText: nil,
+                    action: { navigationManager.navigateTo(.aiAssistant) }
+                )
+            )
+        }
+        if AppConfig.isCompanionAvailable {
+            doors.append(
+                MainOrbitDoorSpec(
+                    id: "main_orbit_door_ai_friends",
+                    titleKey: "main_senior_companion_title",
+                    hintKey: "main_orbit_door_ai_friends_hint",
+                    systemImage: "person.2.wave.2.fill",
+                    aliveIcon: .aiFriends,
+                    imageName: mainOrbitDoorArt(
+                        capCut: "MainOrbit_Door_AIFriends",
+                        scenes: [
+                            "ICON_ALIVE_HERO_H25_FamilyHugKneel",
+                            "SimpleHome_Door_Where",
+                            "SimpleHome_Door_Child"
+                        ],
+                        glyph: "ICON_G1_M01_AIFriends_Glyph"
+                    ),
+                    badgeText: nil,
+                    action: {
+                        UserDefaults.standard.set(true, forKey: "companion_senior_entry")
+                        CompanionHeroRouter.markUserOverride(characterId: "aladdin")
+                        navigationManager.navigateToCompanionHome(returnTo: .main)
+                    }
+                )
+            )
+        }
+        return doors
+    }
+
+    /// Large Dynamic Type: list of glass rows instead of crowded orbit.
+    private var mainOrbitA11yFallbackList: some View {
+        VStack(spacing: Spacing.m) {
+            ForEach(mainOrbitDoorSpecs) { door in
+                Button {
+                    HapticFeedback.impact(reduceMotion ? .soft : .light)
+                    door.action()
+                } label: {
+                    HStack(spacing: Spacing.m) {
+                        ZStack {
+                            Circle()
+                                .fill(.ultraThinMaterial)
+                                .frame(width: 52, height: 52)
+                            Circle()
+                                .fill(Color.white.opacity(0.10))
+                                .frame(width: 52, height: 52)
+                            Circle()
+                                .stroke(Color.white.opacity(0.28), lineWidth: 1.5)
+                                .frame(width: 52, height: 52)
+                            if let aliveIcon = door.aliveIcon {
+                                AliveGlyph(id: aliveIcon, size: 26) {
+                                    Image(systemName: door.systemImage)
+                                        .foregroundColor(.secondaryGold)
+                                }
+                            } else {
+                                Image(systemName: door.systemImage)
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundColor(.secondaryGold)
+                            }
+                        }
+                        Text(localizationManager.localized(door.titleKey))
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .foregroundColor(.secondaryGold)
+                    }
+                    .padding(Spacing.m)
+                    .background(
+                        RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: CornerRadius.large, style: .continuous)
+                                    .stroke(Color.secondaryGold.opacity(0.35), lineWidth: 1.5)
+                            )
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(door.id)
+                .accessibilityHint(localizationManager.localized(door.hintKey))
+            }
+            MainOrbitStartCTA(reduceMotion: reduceMotion) {
+                navigationManager.navigateToSimpleHome()
+            }
+            .environmentObject(localizationManager)
+        }
+        .accessibilityIdentifier("main_orbit_a11y_fallback")
     }
 
     /// Стабильный идентификатор строки тарифа: при смене уровня/триала/языка SwiftUI пересобирает блок (важно для девайса после async `forceSync`).

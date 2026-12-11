@@ -829,6 +829,12 @@ struct ALADDINApp: App {
                     UserDefaults.standard.set(false, forKey: LifecycleKeys.lifecycleCheckpointMarker)
                     AnalyticsManager.shared.trackAppOpenDayIfNeeded()
                     SiteSubscriptionExpiryReminderScheduler.shared.rescheduleFromStoredExpiryIfNeeded()
+                    // Launch / return-from-background buzz (SSOT: HomeEntryHaptic; also wired on SimpleHome + Main).
+                    HomeEntryHaptic.playIfNeeded(
+                        reduceMotion: UIAccessibility.isReduceMotionEnabled
+                    )
+                    // Trip push: close stale open trip when GPS went silent in background.
+                    FamilyMapAutoTripTracker.closeStaleTripsOnWake()
                     print("🔄 Возврат из фона: приложение активно, экран = \(navigationManager.currentScreen)")
                     // Post-call red/green often arms while Phone.app is foreground — present on return.
                     AntifakeCallObserverService.shared.presentPendingSafetyIfNeeded()
@@ -855,6 +861,7 @@ struct ALADDINApp: App {
                     }
                     ContentBackgroundSyncScheduler.shared.triggerForegroundRefresh()
                 } else if newPhase == .background {
+                    HomeEntryHaptic.resetForNextForeground()
                     Self.markLifecycleCheckpoint("scenePhase.background")
                     ContentBackgroundSyncScheduler.shared.scheduleNextRefresh()
                 }

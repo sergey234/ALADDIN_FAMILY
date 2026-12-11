@@ -261,23 +261,9 @@ class NotificationManager: NSObject, ObservableObject {
                 content.interruptionLevel = .timeSensitive
             }
             var outbound = content
-            var usedPersonIcon = false
-            if notificationType.lowercased() == "family_trip_ended",
-               let attachmentFileURL {
-                let rawName = (userInfo["display_name"] as? String)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let personName = rawName.isEmpty ? title : rawName
-                if let decorated = CommunicationScamNotificationPresenter.contentByApplyingAvatar(
-                    content,
-                    displayName: personName,
-                    imageFileURL: attachmentFileURL
-                ) {
-                    outbound = decorated
-                    usedPersonIcon = true
-                }
-            }
-            if !usedPersonIcon,
-               let attachmentFileURL,
+            // Trip ended: plain avatar attachment only.
+            // Communication Intent with «Вы» produced lock-screen «Вам и Вы»; skip Intent entirely.
+            if let attachmentFileURL,
                let attachment = try? UNNotificationAttachment(
                 identifier: "avatar",
                 url: attachmentFileURL,
@@ -1239,6 +1225,14 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
             return []
         }
 
+        // Q3 — weekly driving digest: suppress if opt-out / empty week / already seen / quiet hours.
+        if notificationType == DrivingWeekDigestStore.notificationType
+            || notification.request.identifier == DrivingWeekDigestStore.notificationId {
+            if !DrivingWeekDigestStore.shouldDeliverNow(now: now) {
+                return []
+            }
+        }
+
         // Проверяем режим "Не беспокоить"
         let isSmoke = Self.isSmokeOrQaUserInfo(userInfo)
         if notificationSettings.doNotDisturbMode && !isSmoke {
@@ -1412,6 +1406,13 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
                type == GeofenceNoShowMonitor.checkNotificationType {
                 GeofenceNoShowMonitor.checkDue()
                 return
+            }
+            // Q3: digest tap — stamp week + open driving reports (even if gates would suppress banner).
+            let digestType = userInfo["type"] as? String
+            if digestType == DrivingWeekDigestStore.notificationType
+                || response.notification.request.identifier == DrivingWeekDigestStore.notificationId {
+                DrivingWeekDigestStore.handleUserOpenFromPush()
+                DrivingWeekDigestStore.scheduleIfNeeded()
             }
             // Обработка действий
             switch response.actionIdentifier {

@@ -43,6 +43,10 @@ final class FamilyMapLiveLocationController: NSObject, ObservableObject, CLLocat
     private var active = false
     private var overlayPaused = false
     private var refineDeadline: Date?
+    /// Last fix used for stationary speed hysteresis (traffic-light GPS noise).
+    private var lastSpeedSample: CLLocation?
+    /// Below this → treat as stopped for the live map badge.
+    private static let stationarySpeedKmh: Double = 8
 
     override init() {
         super.init()
@@ -272,6 +276,7 @@ final class FamilyMapLiveLocationController: NSObject, ObservableObject, CLLocat
             }
 
             // Real CL only; drop invalid / GPS spikes. UI also caps at 140 — 181 km/h was a spike.
+            // Traffic light: GPS often reports 10–20 km/h while standing — hide badge (nil).
             let kmh = loc.speed * 3.6
             let speedOK = loc.speedAccuracy < 0 || loc.speedAccuracy <= 8
             if loc.speed >= 0,
@@ -279,9 +284,17 @@ final class FamilyMapLiveLocationController: NSObject, ObservableObject, CLLocat
                loc.horizontalAccuracy < 40,
                speedOK,
                kmh <= 140 {
-                let rounded = Int(kmh.rounded())
-                if self.speedKmh != rounded {
-                    self.speedKmh = rounded
+                var standingStill = kmh < Self.stationarySpeedKmh
+                if let prev = self.lastSpeedSample {
+                    let dt = loc.timestamp.timeIntervalSince(prev.timestamp)
+                    if dt >= 2, dt < 15, loc.distance(from: prev) < 6 {
+                        standingStill = true
+                    }
+                }
+                self.lastSpeedSample = loc
+                let next: Int? = standingStill ? nil : Int(kmh.rounded())
+                if self.speedKmh != next {
+                    self.speedKmh = next
                 }
             } else if !usablePin, self.speedKmh != nil {
                 self.speedKmh = nil
@@ -604,9 +617,10 @@ final class FamilyHubLiveMapViewController: UIViewController, MKMapViewDelegate 
             mapView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         mapView.delegate = self
-        mapView.isRotateEnabled = false
-        mapView.isPitchEnabled = false
-        mapView.showsCompass = false
+        // Device: pinch zoom + two-finger rotate + 3D pitch (owner ask 2026-12-11).
+        mapView.isRotateEnabled = true
+        mapView.isPitchEnabled = true
+        mapView.showsCompass = true
         // Traffic + buildings Metal tiles spam "Compiler error: Invalid library file" on Simulator
         // (Apple MapKit bug when rendererFor overlay is implemented). Keep off always.
         mapView.showsTraffic = false
@@ -1303,10 +1317,12 @@ struct FamilyMapInviteRoleSheet: View {
     @EnvironmentObject private var navigationManager: NavigationManager
     var onPicked: (String) -> Void
 
+    // Q4: + роль 60+ / бабушка / дедушка → elderly
     private let roles: [(key: String, id: String)] = [
         ("map_role_mom", "mom"),
         ("map_role_dad", "dad"),
-        ("map_role_child", "child")
+        ("map_role_child", "child"),
+        ("map_role_elderly", "elderly")
     ]
 
     var body: some View {

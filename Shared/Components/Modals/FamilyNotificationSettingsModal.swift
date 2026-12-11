@@ -112,12 +112,12 @@ struct FamilyNotificationSettingsModal: View {
                     .font(.title3)
                 .foregroundColor(.textPrimary)
             
-            Picker("", selection: $frequency) {
-                Text(localizationManager.localized("family_notifications_frequency_instant")).tag("instant")
-                Text(localizationManager.localized("family_notifications_frequency_daily")).tag("daily")
-                Text(localizationManager.localized("family_notifications_frequency_weekly")).tag("weekly")
+            // Q14: readable chips on dark — inactive light; active dark on white.
+            HStack(spacing: Spacing.s) {
+                frequencyChip("instant", title: localizationManager.localized("family_notifications_frequency_instant"))
+                frequencyChip("daily", title: localizationManager.localized("family_notifications_frequency_daily"))
+                frequencyChip("weekly", title: localizationManager.localized("family_notifications_frequency_weekly"))
             }
-            .pickerStyle(.segmented)
         }
         .padding(Spacing.m)
         .background(
@@ -126,6 +126,27 @@ struct FamilyNotificationSettingsModal: View {
         )
     }
     
+    private func frequencyChip(_ id: String, title: String) -> some View {
+        let selected = frequency == id
+        return Button {
+            HapticFeedback.selection()
+            frequency = id
+        } label: {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundColor(selected ? Color.backgroundDark : Color.white.opacity(0.90))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(
+                    Capsule()
+                        .fill(selected ? Color.white : Color.white.opacity(0.14))
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("family_notifications_frequency_\(id)")
+    }
+
     private var quietHoursSection: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             Text(localizationManager.localized("family_notifications_quiet_hours_title"))
