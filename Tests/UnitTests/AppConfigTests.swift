@@ -43,7 +43,7 @@ class AppConfigTests: XCTestCase {
     }
     
     func testAppVersion() throws {
-        XCTAssertEqual(AppConfig.appVersion, "1.0.3")
+        XCTAssertEqual(AppConfig.appVersion, "1.0.4")
     }
     
     func testBuildNumber() throws {
