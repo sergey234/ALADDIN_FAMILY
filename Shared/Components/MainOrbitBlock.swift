@@ -27,19 +27,27 @@ struct MainOrbitBlock: View {
     @State private var dragStartRotation: Double = 0
     @GestureState private var isDraggingOrbit = false
 
-    private static let ringSize: CGFloat = 318
-    private static let hubSize: CGFloat = 200
+    /// Door path diameter ≈ 2 × doorRadius (doors sit on the ring).
+    private static let ringSize: CGFloat = 356
+    /// Match Start hero slot exactly — cutout fills the circle, no letterbox bands.
+    private static let hubSize: CGFloat = 254
     private static let doorSize: CGFloat = 76
-    private static let doorRadius: CGFloat = 162
-    private static let blockHeight: CGFloat = 420
+    /// Clear of hub radius 127 + half door 38 + gap.
+    private static let doorRadius: CGFloat = 178
+    private static let blockHeight: CGFloat = 470
+    /// Same optical nudge as SimpleHome `hybridHeroYNudge`.
+    private static let hubArtYNudge: CGFloat = -14
+    /// Zoom past transparent PNG padding so art meets the circle edge (Start “сплошной” look).
+    private static let hubArtFillScale: CGFloat = 1.16
 
     /// Static hub only (design spec §2) — not Start carousel.
-    /// Prefer CapCut `MainOrbit_Hub_FamilyShield`; else family walk / shield heroes already in Assets.
+    /// Owner pick 2026-12-11: Start R03 (mom+child+shield firewall) over cropped FamilyWalk.
+    /// Prefer dedicated CapCut hub when shipped; never landscape H17 in a circle.
     private static let hubAssetCandidates: [String] = [
         "MainOrbit_Hub_FamilyShield",
-        "ICON_ALIVE_HERO_H17_FamilyWalk",
+        "SimpleHome_Hero_R03_ShieldFirewall",
         "SimpleHome_Hero_5811",
-        "SimpleHome_Hero_R03_ShieldFirewall"
+        "SimpleHome_Hero_R02_FamilyWalk"
     ]
 
     var body: some View {
@@ -98,11 +106,14 @@ struct MainOrbitBlock: View {
             slotsUsed,
             slotsMax
         )
+        // No slots chip on the art (Start-style). «N из M» remains on the family card under the orbit.
         return Button {
             HapticFeedback.impact(reduceMotion ? .soft : .light)
             AnalyticsManager.shared.trackEvent("main_orbit_hub_tap", parameters: [:])
             onHubTap()
         } label: {
+            // Same stack as SimpleHome `hybridOrbitHeroView`: soft disk + fit+zoom cutout + thin gold ring.
+            // Transparent PNG shows StormMesh through — no opaque “stamp” gaps top/bottom.
             ZStack {
                 Circle()
                     .fill(Color.black.opacity(0.22))
@@ -113,19 +124,6 @@ struct MainOrbitBlock: View {
                 Circle()
                     .stroke(Color.secondaryGold.opacity(0.28), lineWidth: 1.5)
                     .frame(width: Self.hubSize, height: Self.hubSize)
-                VStack(spacing: 4) {
-                    Spacer()
-                    Text(hubTitle)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(Color.black.opacity(0.45)))
-                        .padding(.bottom, 14)
-                }
-                .frame(width: Self.hubSize, height: Self.hubSize)
             }
         }
         .buttonStyle(.plain)
@@ -141,10 +139,15 @@ struct MainOrbitBlock: View {
     private var heroImage: some View {
         if let name = Self.hubAssetCandidates.first(where: { UIImage(named: $0) != nil }),
            let img = UIImage(named: name) {
+            // Start recipe: scaledToFit in the circle, then zoom so transparent padding
+            // does not leave empty bands above/below the characters.
             Image(uiImage: img)
                 .resizable()
                 .scaledToFit()
-                .offset(y: -8)
+                .scaleEffect(Self.hubArtFillScale)
+                .offset(y: Self.hubArtYNudge)
+                .frame(width: Self.hubSize, height: Self.hubSize)
+                .clipped()
         } else {
             Circle()
                 .fill(Color.secondaryGold.opacity(0.18))
