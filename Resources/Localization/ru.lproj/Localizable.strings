@@ -3113,6 +3113,7 @@
 "main_orbit_door_tariffs_hint" = "Выбор плана";
 "main_orbit_door_analytics_hint" = "Статистика семьи";
 "main_orbit_door_settings_hint" = "Параметры системы";
+"main_orbit_door_family_chat" = "Чат семьи";
 "main_orbit_door_family_chat_hint" = "Быстрый вход в семейный чат";
 "main_orbit_door_ai_chat_hint" = "Чат с AI-помощником";
 "main_orbit_door_ai_friends_hint" = "Тёплый вход к AI Друзьям";

@@ -47,7 +47,7 @@ class AppConfigTests: XCTestCase {
     }
     
     func testBuildNumber() throws {
-        XCTAssertEqual(AppConfig.buildNumber, "42")
+        XCTAssertEqual(AppConfig.buildNumber, "43")
     }
 
     // MARK: - Explicit Security API (B2-00 / GATE-D)

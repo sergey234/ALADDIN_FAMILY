@@ -3256,6 +3256,7 @@
 "main_orbit_door_tariffs_hint" = "Choose a plan";
 "main_orbit_door_analytics_hint" = "Family statistics";
 "main_orbit_door_settings_hint" = "System settings";
+"main_orbit_door_family_chat" = "Family chat";
 "main_orbit_door_family_chat_hint" = "Quick access to family chat";
 "main_orbit_door_ai_chat_hint" = "Chat with AI assistant";
 "main_orbit_door_ai_friends_hint" = "Warm entry to AI Friends";

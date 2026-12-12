@@ -159,8 +159,9 @@ struct TariffsScreen: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: Spacing.l) {
                         Text(localizationManager.localized("tariffs_calm_promise"))
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
+                            // Dark StormMesh: never use system `.secondary` (invisible gray).
+                            .font(AladdinFamilyType.subheadline(weight: .regular))
+                            .foregroundColor(.white.opacity(0.88))
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)

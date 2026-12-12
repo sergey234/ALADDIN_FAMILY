@@ -78,13 +78,14 @@ struct OrbitGlassDoor: View {
             .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
             .decorativePulse(delay: pulsePhase, isEnabled: pulseEnabled && !reduceMotion)
             .overlay(alignment: .top) {
+                // Match Aladdin Start New York; body so 7 doors stay readable (not 50% shrink).
                 Text(title)
-                    .font(AladdinFamilyType.subheadline(weight: .semibold))
+                    .font(AladdinFamilyType.body(weight: .semibold))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+                    .minimumScaleFactor(0.8)
                     .allowsTightening(true)
-                    .frame(maxWidth: size + 28)
+                    .frame(maxWidth: size + 44)
                     .offset(y: size + 6)
                     .allowsHitTesting(false)
             }

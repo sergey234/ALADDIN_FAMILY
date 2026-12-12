@@ -46,7 +46,7 @@ def layout_metrics(width: float) -> dict:
     import math
 
     design_door_radius, design_hub, design_door = 178.0, 254.0, 76.0
-    label_half_pad, min_gap = 36.0, 10.0
+    label_half_pad, min_gap = 42.0, 10.0
     safe = max(280.0, width)
     max_edge = safe * 0.5 - 4
     needed = design_door_radius + design_door * 0.5 + label_half_pad
@@ -74,6 +74,10 @@ def layout_metrics(width: float) -> dict:
         door_radius -= 1
     while door_radius + door * 0.5 + label_half_pad > max_edge and door > 46:
         door -= 1
+    while door_radius + door * 0.5 + label_half_pad > max_edge and door > 46:
+        door -= 1
+    while door_radius + door * 0.5 + label_half_pad > max_edge and door_radius > 88:
+        door_radius -= 1
     hub = round(min(hub, max(108, (door_radius - door * 0.5 - min_gap) * 2)))
     edge = door_radius + door * 0.5 + label_half_pad
     gap = door_radius - hub * 0.5 - door * 0.5
@@ -105,6 +109,8 @@ def main() -> int:
             "disablesAnimations",
             "layoutReady",
             ".position(x: cx",
+            "lastOrbitDragAngle",
+            "Darwin.atan2",
         ],
         "MainOrbitBlock",
     )
@@ -135,7 +141,16 @@ def main() -> int:
     else:
         ok("01_MainScreen: no onHubTap")
 
-    check_file_contains(glass, ["maxWidth: size + 28", "minimumScaleFactor(0.5)"], "OrbitGlassDoor labels")
+    check_file_contains(
+        glass,
+        ["maxWidth: size + 44", "minimumScaleFactor(0.8)", "AladdinFamilyType.body"],
+        "OrbitGlassDoor labels",
+    )
+    check_file_contains(
+        doors,
+        ['titleKey: "main_orbit_door_family_chat"', "AladdinFamilyType.title3", "padding(.horizontal, 28)"],
+        "01_MainScreen NY header / family door",
+    )
 
     for name in (
         "MainOrbit_Door_Plans",

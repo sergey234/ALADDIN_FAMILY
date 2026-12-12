@@ -98,14 +98,14 @@ struct MainScreen: View {
                         
                         VStack(alignment: .leading, spacing: 2) {
                             Text(localizationManager.localized("main_aladdin_title"))
-                                .font(.system(size: 20, weight: .bold))
+                                .font(AladdinFamilyType.title3(weight: .bold))
                                 .foregroundColor(.secondaryGold)
-                                .shadow(color: Color.secondaryGold.opacity(0.5), radius: 10)
+                                .shadow(color: Color.secondaryGold.opacity(0.5), radius: 8)
                                 .dynamicTypeSize(.medium ... .large)
                                 .accessibilityLabel("Название приложения ALADDIN")
                             
                             Text(localizationManager.localized("main_ai_protection"))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(AladdinFamilyType.caption(weight: .medium))
                                 .foregroundColor(.white.opacity(0.7))
                                 .dynamicTypeSize(.small ... .medium)
                                 .accessibilityLabel("Описание: AI Защита семьи")
@@ -149,7 +149,8 @@ struct MainScreen: View {
                     .accessibilityLabel("Открыть профиль")
                     .accessibilityHint("Нажмите для перехода в профиль пользователя")
                 }
-                .padding(.horizontal, 20)
+                // Inset so logo/avatar + gold stroke/shadow stay inside the screen edge.
+                .padding(.horizontal, 28)
                 .padding(.bottom, 20)
                 
                 homeContent
@@ -462,7 +463,7 @@ struct MainScreen: View {
                                 
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(localizationManager.localized("main_family_header_title"))
-                                        .font(.system(size: 14, weight: .bold))
+                                        .font(AladdinFamilyType.body(weight: .bold))
                                         .foregroundColor(.black)
                                     // Чип слотов: «N из M» — только из effectiveFamilyDisplay (W-pre-A).
                                     let familyDisplay = subscriptionManager.effectiveFamilyDisplay()
@@ -473,7 +474,7 @@ struct MainScreen: View {
                                             familyDisplay.slotsMax
                                         )
                                     )
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(AladdinFamilyType.caption2(weight: .semibold))
                                     .foregroundColor(.black.opacity(0.88))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
@@ -505,7 +506,7 @@ struct MainScreen: View {
                                         }) {
                                             HStack(spacing: 4) {
                                                 Text("\(localizationManager.localized("main_family_user_id")) \(memberId)")
-                                                    .font(.system(size: 9, weight: .semibold))
+                                                    .font(AladdinFamilyType.caption2(weight: .semibold))
                                                     .foregroundColor(.black)
                                                 
                                                 Image(systemName: "doc.on.doc")
@@ -536,8 +537,9 @@ struct MainScreen: View {
                                 // Капсула = статус защиты семьи (API), не путать с тарифом подписи ниже.
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(localizationManager.localized("main_family_protection_badge_caption"))
-                                        .font(.system(size: 7, weight: .medium))
+                                        .font(AladdinFamilyType.caption2(weight: .medium))
                                         .foregroundColor(.black.opacity(0.55))
+                                        .minimumScaleFactor(0.85)
                                         .multilineTextAlignment(.trailing)
                                         .accessibilityHidden(true)
 
@@ -578,16 +580,16 @@ struct MainScreen: View {
                                     mainViewModel.familyMembers,
                                     mainViewModel.devicesProtected
                                 ))
-                                    .font(.system(size: 9))
+                                    .font(AladdinFamilyType.caption(weight: .regular))
                                     .foregroundColor(.black)
                                 
                                 // Сообщение статуса (из API или fallback)
                                 Text(localizationManager.localized(mainViewModel.familyProtectionStatus.messageLocalizationKey))
-                                    .font(.system(size: 9))
+                                    .font(AladdinFamilyType.caption(weight: .regular))
                                     .foregroundColor(.black)
                                 
                                 Text(localizationManager.localized("main_family_network_protection_info", mainViewModel.threatsBlocked))
-                                    .font(.system(size: 9))
+                                    .font(AladdinFamilyType.caption(weight: .regular))
                                     .foregroundColor(.black)
 
                                 // Подпись тарифа (канон): цвет карточки + эта строка; слоты — чип в шапке.
@@ -595,7 +597,7 @@ struct MainScreen: View {
                                 Text(
                                     "\(localizationManager.localized("main_family_tariff_label")) \(currentTariffDisplayName)"
                                 )
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(AladdinFamilyType.caption(weight: .bold))
                                     .foregroundColor(.black)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
@@ -609,7 +611,7 @@ struct MainScreen: View {
                                 if !subscriptionManager.isTariffDisplayPending,
                                    let days = familyDisplayBody.trialDaysRemaining {
                                     Text(localizationManager.localized("main_family_trial_days_left", days))
-                                        .font(.system(size: 9, weight: .semibold))
+                                        .font(AladdinFamilyType.caption(weight: .semibold))
                                         .foregroundColor(.black.opacity(0.85))
                                 }
 
@@ -617,14 +619,14 @@ struct MainScreen: View {
                                    subscriptionManager.shouldShowTrialEndedBanner {
                                     HStack(alignment: .top, spacing: 6) {
                                         Text(localizationManager.localized("main_family_trial_ended_banner"))
-                                            .font(.system(size: 9, weight: .semibold))
+                                            .font(AladdinFamilyType.caption(weight: .semibold))
                                             .foregroundColor(.black)
                                             .fixedSize(horizontal: false, vertical: true)
                                         Spacer(minLength: 4)
                                         Button(localizationManager.localized("main_family_trial_ended_dismiss")) {
                                             subscriptionManager.dismissTrialEndedBanner()
                                         }
-                                        .font(.system(size: 9, weight: .bold))
+                                        .font(AladdinFamilyType.caption(weight: .bold))
                                         .foregroundColor(.black.opacity(0.7))
                                     }
                                     .padding(6)
@@ -641,7 +643,7 @@ struct MainScreen: View {
                                         familyDisplayBody.slotsUsed,
                                         familyDisplayBody.slotsMax
                                     ))
-                                    .font(.system(size: 9, weight: .semibold))
+                                    .font(AladdinFamilyType.caption(weight: .semibold))
                                     .foregroundColor(.black)
                                     .padding(6)
                                     .background(
@@ -668,7 +670,7 @@ struct MainScreen: View {
                                             "main_family_restore_trial_cta",
                                             dateFormatterService.formatDisplayDate(end)
                                         ))
-                                        .font(.system(size: 10, weight: .bold))
+                                        .font(AladdinFamilyType.caption(weight: .bold))
                                         .foregroundColor(.secondaryGold)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .accessibilityLabel(
@@ -703,7 +705,7 @@ struct MainScreen: View {
                                 if familyDisplayBody.level != .free,
                                    let expirationText = cachedExpirationText {
                                     Text("\(localizationManager.localized("main_family_subscription_valid_until")) \(expirationText)")
-                                        .font(.system(size: 9))
+                                        .font(AladdinFamilyType.caption(weight: .regular))
                                         .foregroundColor(.black)
                                 }
                             }
@@ -721,7 +723,7 @@ struct MainScreen: View {
                                     navigationManager.navigateTo(.family)
                                 }) {
                                     Text(localizationManager.localized("main_family_manage"))
-                                        .font(.system(size: 11, weight: .bold))
+                                        .font(AladdinFamilyType.subheadline(weight: .bold))
                                         .foregroundColor(.secondaryGold)
                                         .frame(maxWidth: .infinity)
                                         .frame(height: 36)
@@ -752,7 +754,7 @@ struct MainScreen: View {
                                     navigationManager.openFamilyConnect(mode: .full)
                                 }) {
                                     Text(localizationManager.localized("main_family_add_member"))
-                                        .font(.system(size: 11, weight: .bold))
+                                        .font(AladdinFamilyType.subheadline(weight: .bold))
                                         .foregroundColor(.secondaryGold)
                                         .frame(maxWidth: .infinity)
                                         .frame(height: 36)
@@ -928,7 +930,7 @@ struct MainScreen: View {
             doors.append(
                 MainOrbitDoorSpec(
                     id: "main_orbit_door_family_chat",
-                    titleKey: "main_home_chat_segment_family",
+                    titleKey: "main_orbit_door_family_chat",
                     hintKey: "main_orbit_door_family_chat_hint",
                     systemImage: "bubble.left.and.bubble.right.fill",
                     aliveIcon: .famChat,

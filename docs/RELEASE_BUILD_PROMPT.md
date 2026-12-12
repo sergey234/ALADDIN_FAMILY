@@ -11,9 +11,9 @@
 App:          ai.aladdin  (ALADDIN AI)
 Team:         B3WGHSWL79  (SAUDAPAYDI)   ← НЕ 6CJVBBUGSN
 Version:      1.0.4       (= marketing / ASC iOS version, поезд уже создан в ASC)
-Build:        42          (= CFBundleVersion / upload candidate)
-PREV_BUILD:   42
-NEXT_BUILD:   43          ← подставлять ТОЛЬКО после GO на bump
+Build:        43          (= CFBundleVersion / upload candidate)
+PREV_BUILD:   43
+NEXT_BUILD:   44          ← подставлять ТОЛЬКО после GO на bump
 CURRENT_MARKETING_VERSION = 1.0.4
 Ветка:        master
 Remote:       git@github.com:sergey234/ALADDIN_FAMILY.git
@@ -24,9 +24,9 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Что | Куда смотреть | Сейчас |
 |-----|---------------|--------|
 | Version | ASC «iOS App Version» + код `MARKETING_VERSION` / `appVersion` | **1.0.4** |
-| Build | код `CFBundleVersion` / `buildNumber` | **42** |
+| Build | код `CFBundleVersion` / `buildNumber` | **43** |
 | Review | ASC · build **38** · 2.1 (demo QR) — ответ письмом + QR 14d; код UX/онбординг/trial в **40** | |
-| След. Build | только после **«GO на bump»** | **43** |
+| След. Build | только после **«GO на bump»** | **44** |
 | След. Version | ASC train **1.0.4** уже создан владельцем | дальше — только по GO |
 | Push | только после **«GO на push»** | `git push origin master` → CI Archive+Upload |
 
@@ -36,7 +36,8 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 
 | Слой | Факт |
 |------|------|
-| Последний push | Version **1.0.3** · Build **40** на origin; candidate **1.0.4 / 42** (этот релиз) |
+| Последний push | Version **1.0.4** · Build **42** на origin; candidate **1.0.4 / 43** (этот релиз) |
+| Build **43** содержимое | Main Orbit NY fonts · atan2 rotate · «Чат семьи» · header inset · Tariffs/Driving contrast · DrivingReportsModal toolbar fix |
 | Build **42** содержимое | Main Orbit: SE layout · A1 scroll/rotate · hub face-only · Alive doors · Plans center · rotation sync |
 | Build **41** содержимое | Main Orbit Variant C · CapCut doors · family card glass+gold · add-member contrast · geo/trip/map P0 |
 | Build **40** содержимое | trial SSOT «Пробный» · menu Назад legal · финал онбординга один столбец+скролл · copy GASA/map (уже в 39) |
@@ -46,7 +47,7 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Зелёный релиз | **Archive + Export + Upload** все OK · Job green ≠ TF, если `altool` FAIL |
 | Урок подписи | Content Filter + Shield Action: UUID в pbx Release SPECIFIER (§4c) |
 | Урок Version | Upload 16 на **1.0.1** FAIL (train closed) → ASC **+ 1.0.2** → marketing bump → push |
-| След. Upload | candidate **42** на train **1.0.4**; дальше build — только **43** после GO на bump |
+| След. Upload | candidate **43** на train **1.0.4**; дальше build — только **44** после GO на bump |
 
 One-pager дня: `docs/AppStore/WAVE3_TOMORROW_TASKS_2026-10-17_RU.md`.
 Portal session: `docs/AppStore/WAVE3_PORTAL_6_TASKS_STATUS_AND_CLICKS_RU.md`.
@@ -469,8 +470,8 @@ F. TestFlight: Version 1.0.1 · Build 13
 ## 9. Актуальная пара (обновлять после каждого успешного bump)
 
 ```text
-PREV_BUILD = 42
-NEXT_BUILD = 43
+PREV_BUILD = 43
+NEXT_BUILD = 44
 CURRENT_MARKETING_VERSION = 1.0.4
 ```
 

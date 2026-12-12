@@ -31,6 +31,8 @@ struct MainOrbitBlock: View {
     @State private var dragStartRotation: Double = 0
     /// `nil` = undecided; `true` = rotate orbit; `false` = leave vertical to ScrollView.
     @State private var orbitDragIsHorizontal: Bool? = nil
+    /// Last finger angle (radians) around orbit center — angular drag, not raw dx.
+    @State private var lastOrbitDragAngle: Double? = nil
     @GestureState private var isDraggingOrbit = false
     /// Start unset so first paint waits for a real width (avoids 390→actual radius morph).
     @State private var measuredWidth: CGFloat = 0
@@ -47,8 +49,8 @@ struct MainOrbitBlock: View {
     private static let hubArtFillScale: CGFloat = 1.16
     /// Minimum clear gap between hub rim and door rim (pt) after scale.
     private static let minHubDoorGap: CGFloat = 10
-    /// Extra half-width budget for door title under the circle (SE long labels).
-    private static let labelHalfPad: CGFloat = 36
+    /// Extra half-width budget for door title under the circle (SE / NY body labels).
+    private static let labelHalfPad: CGFloat = 42
 
     /// Static hub only (design spec §2) — not Start carousel.
     /// Owner pick 2026-12-11: Start R03 (mom+child+shield firewall) over cropped FamilyWalk.
@@ -196,6 +198,13 @@ struct MainOrbitBlock: View {
         while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorSize > 46 {
             doorSize -= 1
         }
+        // Hard cap for NY body labels (labelHalfPad 42) — shrink door then radius on SE.
+        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorSize > 46 {
+            doorSize -= 1
+        }
+        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorRadius > 88 {
+            doorRadius -= 1
+        }
         hubSize = min(hubSize, max(108, (doorRadius - doorSize * 0.5 - minHubDoorGap) * 2)).rounded()
 
         let ringSize = max(doorRadius * 2 - 8, (designRingSize * (doorRadius / designDoorRadius)).rounded())
@@ -285,14 +294,29 @@ struct MainOrbitBlock: View {
                 if orbitDragIsHorizontal == nil {
                     let dist = hypot(dx, dy)
                     guard dist >= 10 else { return }
-                    // Lock axis once: vertical → page scroll; horizontal → orbit.
-                    orbitDragIsHorizontal = abs(dx) >= abs(dy) * 1.15
+                    // Lock once: mostly vertical → page scroll; else orbit (angular).
+                    orbitDragIsHorizontal = abs(dx) >= abs(dy) * 1.05
                 }
                 guard orbitDragIsHorizontal == true else { return }
-                // Finger right → doors follow clockwise on screen (SwiftUI y-down:
-                // positive degrees advance the same way as restOffset index order).
-                let delta = Double(dx) * 0.35
-                orbitRotationDegrees = dragStartRotation + delta
+
+                // Angular delta around orbit center — finger along the arc moves
+                // the ring the same way on top and bottom (raw +dx failed on lower arc).
+                let w = measuredWidth > 1 ? measuredWidth : 390
+                let live = Self.layoutMetrics(forWidth: w)
+                let cx = Double(w * 0.5)
+                let cy = Double(live.blockHeight * 0.5)
+                let angle = Darwin.atan2(
+                    Double(value.location.y) - cy,
+                    Double(value.location.x) - cx
+                )
+                if let last = lastOrbitDragAngle {
+                    var delta = angle - last
+                    if delta > Double.pi { delta -= 2 * Double.pi }
+                    if delta < -Double.pi { delta += 2 * Double.pi }
+                    // SwiftUI y-down: positive atan2 delta matches clockwise door layout.
+                    orbitRotationDegrees += delta * 180 / Double.pi
+                }
+                lastOrbitDragAngle = angle
             }
             .onEnded { value in
                 if orbitDragIsHorizontal == true {
@@ -303,6 +327,7 @@ struct MainOrbitBlock: View {
                     )
                 }
                 orbitDragIsHorizontal = nil
+                lastOrbitDragAngle = nil
                 _ = value
             }
     }
@@ -335,7 +360,7 @@ struct MainOrbitStartCTA: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(localizationManager.localized("main_orbit_start_cta_subtitle"))
-                        .font(.caption)
+                        .font(AladdinFamilyType.caption(weight: .semibold))
                         .foregroundColor(.white.opacity(0.78))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)

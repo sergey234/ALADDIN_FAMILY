@@ -60,36 +60,27 @@ struct DrivingReportsModal: View {
             }
         }
     }
-    
+
     // MARK: - Body
     
     var body: some View {
         NavigationView {
             modalContent
-            .navigationTitle(localizationManager.localized("driving_reports_modal_title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        isPresented = false
-                    }) {
-                        Text(localizationManager.localized("common_done"))
-                            .foregroundColor(.primaryBlue)
-                    }
-                }
-            }
+            // Isolate toolbar + iOS16 chrome — inline chain was Ambiguous on 15.2 SDK.
+            .toolbar(content: drivingReportsToolbar)
+            .modifier(DrivingReportsNavBarChromeModifier())
         }
+        .preferredColorScheme(.dark)
         .task {
             await loadUsers()
-            await reloadDrivingData()
             // System Motion dialog — ALADDIN appears under Motion & Fitness once requested.
             _ = await SensitivePermissionCoordinator.requestMotionIfNeeded()
         }
-        .onChange(of: selectedPeriod) { _ in
-            Task { await reloadDrivingData() }
-        }
-        .onChange(of: selectedUserId) { _ in
-            Task { await reloadDrivingData() }
+        // Avoid unstructured `Task { }` here — Swift resolves it as ambiguous
+        // `init(priority:operation:)` in this file (Concurrency Task vs other overloads).
+        .task(id: "\(selectedPeriod)|\(selectedUserId)") {
+            await reloadDrivingData()
         }
         .overlay(alignment: .center) {
             loadingOverlay
@@ -133,7 +124,9 @@ struct DrivingReportsModal: View {
                     period: selectedPeriod
                 )
                 print("TRIP_AUTO UI delete period=\(selectedPeriod) member=\(resolvedMemberId) removed=\(removed.count)")
-                Task { await reloadDrivingData() }
+                Task<Void, Never> { @MainActor in
+                    await reloadDrivingData()
+                }
             }
         }
         .alert(
@@ -144,12 +137,31 @@ struct DrivingReportsModal: View {
         }
     }
 
+    /// Named `@ToolbarContentBuilder` — avoids Ambiguous `toolbar(content:)` on iOS 15.2 + new SDK.
+    @ToolbarContentBuilder
+    private func drivingReportsToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Text(localizationManager.localized("driving_reports_modal_title"))
+                .font(AladdinFamilyType.body(weight: .bold))
+                .foregroundColor(Color.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button(action: { isPresented = false }) {
+                Text(localizationManager.localized("common_done"))
+                    .font(AladdinFamilyType.subheadline(weight: .semibold))
+                    .foregroundColor(Color.secondaryGold)
+            }
+        }
+    }
+
     private var selectedUserBinding: Binding<String?> {
         Binding(
             get: { selectedUserId.isEmpty ? nil : selectedUserId },
             set: { newValue in
+                // Reload via `.task(id: selectedPeriod|selectedUserId)` — no unstructured Task.
                 selectedUserId = newValue ?? currentUserId
-                Task { await reloadDrivingData() }
             }
         )
     }
@@ -221,7 +233,9 @@ struct DrivingReportsModal: View {
                             currentUserId: currentUserId,
                             showCurrentUser: true,
                             onDone: {
-                                Task { await reloadDrivingData() }
+                                Task<Void, Never> { @MainActor in
+                                    await reloadDrivingData()
+                                }
                             }
                         )
                         .padding(.horizontal, Spacing.screenPadding)
@@ -498,8 +512,8 @@ struct DrivingReportsModal: View {
     private func periodButton(_ period: String, title: String) -> some View {
         let selected = selectedPeriod == period
         return Button(action: {
+            // Reload via `.task(id:)` when `selectedPeriod` changes.
             selectedPeriod = period
-            Task { await reloadDrivingData() }
         }) {
             Text(title)
                 .font(AladdinFamilyType.subheadline(weight: .semibold))
@@ -839,7 +853,7 @@ struct DrivingReportsModal: View {
 
             Button {
                 HapticFeedback.selection()
-                Task { @MainActor in
+                Task<Void, Never> { @MainActor in
                     await handleMotionPermissionTap()
                 }
             } label: {
@@ -1049,7 +1063,9 @@ struct DrivingReportsModal: View {
     }
     
     private func loadReports() {
-        Task { await reloadDrivingData() }
+        Task<Void, Never> { @MainActor in
+            await reloadDrivingData()
+        }
     }
 
     // MARK: - W3 Q02–Q06 weekly strip + PDF
@@ -1207,7 +1223,9 @@ struct DrivingReportsModal: View {
     private func exportPDFButton(stats: DrivingStats) -> some View {
         Button {
             HapticFeedback.selection()
-            Task { await exportFamilyPDF() }
+            Task<Void, Never> { @MainActor in
+                await exportFamilyPDF()
+            }
         } label: {
             HStack {
                 if isExportingFamilyPDF {
@@ -2265,10 +2283,10 @@ struct DrivingTripPlaybackSheet: View {
         }
         isPlaying = true
         HapticFeedback.impact(.light)
-        playTask = Task { @MainActor in
-            while !Task.isCancelled && progress < 1 {
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                guard !Task.isCancelled else { return }
+        playTask = Task<Void, Never> { @MainActor in
+            while !_Concurrency.Task.isCancelled && progress < 1 {
+                try? await _Concurrency.Task.sleep(nanoseconds: 250_000_000)
+                guard !_Concurrency.Task.isCancelled else { return }
                 // ~4x realtime for short trips; still proportional to duration.
                 let step = max(0.008, 0.25 / max(durationSeconds / 4.0, 1))
                 progress = min(1, progress + step)
@@ -2291,6 +2309,23 @@ struct DrivingTripPlaybackSheet: View {
             }
         }
         return t
+    }
+}
+
+// MARK: - Nav chrome (iOS 16+)
+
+/// Keeps `toolbarBackground` / `toolbarColorScheme` out of the main View chain.
+/// Inline use on deployment 15.2 + new SDK cascaded into Ambiguous `toolbar` / `opacity`.
+private struct DrivingReportsNavBarChromeModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content
+                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarBackground(Color.backgroundDark, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        } else {
+            content
+        }
     }
 }
 
