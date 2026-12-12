@@ -442,13 +442,7 @@ struct MainScreen: View {
                 } else {
                     MainOrbitBlock(
                         doors: mainOrbitDoorSpecs,
-                        slotsUsed: subscriptionManager.effectiveFamilyDisplay().slotsUsed,
-                        slotsMax: subscriptionManager.effectiveFamilyDisplay().slotsMax,
-                        antivirusEnabled: antivirusEnabled,
-                        reduceMotion: reduceMotion,
-                        onHubTap: {
-                            navigationManager.navigateTo(.family)
-                        }
+                        reduceMotion: reduceMotion
                     )
                     .environmentObject(localizationManager)
 
@@ -860,9 +854,8 @@ struct MainScreen: View {
                 .id("main_lang_\(localizationManager.currentLanguage.rawValue)")
     }
 
-    /// CapCut `MainOrbit_Door_*` → circular scene assets (Start-like) → glyph last.
-    private func mainOrbitDoorArt(capCut: String, scenes: [String], glyph: String) -> String {
-        if UIImage(named: capCut) != nil { return capCut }
+    /// Prefer Alive / optically-centered orbit art; never gold CapCut `MainOrbit_Door_Settings` etc.
+    private func mainOrbitDoorArt(scenes: [String], glyph: String) -> String {
         for name in scenes where UIImage(named: name) != nil {
             return name
         }
@@ -879,8 +872,7 @@ struct MainScreen: View {
                 systemImage: "shield.fill",
                 aliveIcon: .protect,
                 imageName: mainOrbitDoorArt(
-                    capCut: "MainOrbit_Door_Safety",
-                    scenes: ["SimpleHome_Door_Check", "SimpleHome_Hero_R03_ShieldFirewall"],
+                    scenes: ["SimpleHome_Door_Check", "ICON_G1_A04_Protect_Glyph"],
                     glyph: "ICON_G1_A04_Protect_Glyph"
                 ),
                 badgeText: antivirusEnabled ? "🟢" : "🔴",
@@ -892,9 +884,9 @@ struct MainScreen: View {
                 hintKey: "main_orbit_door_tariffs_hint",
                 systemImage: "diamond.fill",
                 aliveIcon: .tariff,
+                // Optically centered lock+key (Option A) — not raw H16 mass shift.
                 imageName: mainOrbitDoorArt(
-                    capCut: "MainOrbit_Door_Tariffs",
-                    scenes: ["ICON_ALIVE_HERO_H16_GoldLock"],
+                    scenes: ["MainOrbit_Door_Plans", "ICON_ALIVE_HERO_H16_GoldLock", "ICON_G1_A05_Tariff_Glyph"],
                     glyph: "ICON_G1_A05_Tariff_Glyph"
                 ),
                 badgeText: nil,
@@ -907,8 +899,7 @@ struct MainScreen: View {
                 systemImage: "chart.bar.fill",
                 aliveIcon: .analytics,
                 imageName: mainOrbitDoorArt(
-                    capCut: "MainOrbit_Door_Analytics",
-                    scenes: ["ICON_ALIVE_HERO_H14_CalendarPencil", "ICON_ALIVE_HERO_ChildControl"],
+                    scenes: ["ICON_ALIVE_HERO_H14_CalendarPencil", "ICON_G1_M03_Analytics_Glyph"],
                     glyph: "ICON_G1_M03_Analytics_Glyph"
                 ),
                 badgeText: nil,
@@ -920,10 +911,14 @@ struct MainScreen: View {
                 hintKey: "main_orbit_door_settings_hint",
                 systemImage: "gearshape.fill",
                 aliveIcon: .settings,
+                // Alive gear scene — not orange star glyph (owner 2026-12-12 QA).
                 imageName: mainOrbitDoorArt(
-                    capCut: "MainOrbit_Door_Settings",
-                    scenes: ["SimpleHome_Hero_R05_ShieldVerify", "OnboardingCircle_CheckShield"],
-                    glyph: "ICON_G1_M04_Settings_Glyph"
+                    scenes: [
+                        "MainOrbit_Door_Settings_Alive",
+                        "ICON_G1_M04_Settings_Black",
+                        "ICON_G1_M04_Settings_Glyph"
+                    ],
+                    glyph: "ICON_G1_M04_Settings_Black"
                 ),
                 badgeText: nil,
                 action: { navigationManager.navigateTo(.settings) }
@@ -938,8 +933,11 @@ struct MainScreen: View {
                     systemImage: "bubble.left.and.bubble.right.fill",
                     aliveIcon: .famChat,
                     imageName: mainOrbitDoorArt(
-                        capCut: "MainOrbit_Door_FamilyChat",
-                        scenes: ["ICON_ALIVE_HERO_CheckFamily", "ICON_ALIVE_HERO_H25_FamilyHugStand"],
+                        scenes: [
+                            "MainOrbit_Door_FamilyChat_Alive",
+                            "ICON_ALIVE_HERO_CheckFamily",
+                            "ICON_G1_F02_Chat_Glyph"
+                        ],
                         glyph: "ICON_G1_F02_Chat_Glyph"
                     ),
                     badgeText: nil,
@@ -956,8 +954,11 @@ struct MainScreen: View {
                     systemImage: "sparkles",
                     aliveIcon: .check,
                     imageName: mainOrbitDoorArt(
-                        capCut: "MainOrbit_Door_AIChat",
-                        scenes: ["ICON_ALIVE_HERO_CheckScam", "SimpleHome_Hero_R05_ShieldVerify"],
+                        scenes: [
+                            "MainOrbit_Door_AIChat_Alive",
+                            "ICON_ALIVE_HERO_CheckScam",
+                            "ICON_G1_A07_Check_Glyph"
+                        ],
                         glyph: "ICON_ALIVE_HERO_CheckScam"
                     ),
                     badgeText: nil,
@@ -973,12 +974,11 @@ struct MainScreen: View {
                     hintKey: "main_orbit_door_ai_friends_hint",
                     systemImage: "person.2.wave.2.fill",
                     aliveIcon: .aiFriends,
+                    // Variant 1: people silhouettes — not a second lamp (owner 2026-12-12).
                     imageName: mainOrbitDoorArt(
-                        capCut: "MainOrbit_Door_AIFriends",
                         scenes: [
-                            "ICON_ALIVE_HERO_H25_FamilyHugKneel",
-                            "SimpleHome_Door_Where",
-                            "SimpleHome_Door_Child"
+                            "MainOrbit_Door_AIFriends_People",
+                            "ICON_G1_M01_AIFriends_Glyph"
                         ],
                         glyph: "ICON_G1_M01_AIFriends_Glyph"
                     ),

@@ -50,45 +50,47 @@ struct OrbitGlassDoor: View {
             HapticFeedback.impact(reduceMotion ? .soft : .light)
             action()
         } label: {
-            VStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(.ultraThinMaterial)
-                        .frame(width: size, height: size)
-                    Circle()
-                        .fill(Color.white.opacity(0.10))
-                        .frame(width: size, height: size)
-                    Circle()
-                        .stroke(Color.white.opacity(0.40), lineWidth: 1.5)
-                        .frame(width: size, height: size)
+            // Layout box is exactly the circle. Title is an overlay so ZStack/orbit
+            // `.offset` / `.position` centers the glyph on the ring — not the
+            // circle+label midpoint (that looked like doors “sliding” off-orbit).
+            ZStack {
+                Circle()
+                    .fill(.ultraThinMaterial)
+                Circle()
+                    .fill(Color.white.opacity(0.10))
+                Circle()
+                    .stroke(Color.white.opacity(0.40), lineWidth: 1.5)
 
-                    doorArt
-                        .frame(width: size * 0.88, height: size * 0.88)
-                        .clipShape(Circle())
+                doorArt
+                    .frame(width: size * 0.88, height: size * 0.88)
+                    .clipShape(Circle())
+                    .accessibilityHidden(true)
+
+                if let badgeText, !badgeText.isEmpty {
+                    Text(badgeText)
+                        .font(.system(size: 14))
+                        .offset(x: size * 0.32, y: -size * 0.32)
                         .accessibilityHidden(true)
-
-                    if let badgeText, !badgeText.isEmpty {
-                        Text(badgeText)
-                            .font(.system(size: 14))
-                            .offset(x: size * 0.32, y: -size * 0.32)
-                            .accessibilityHidden(true)
-                    }
                 }
-                .frame(width: size, height: size)
-                .contentShape(Circle())
-                .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
-                .decorativePulse(delay: pulsePhase, isEnabled: pulseEnabled && !reduceMotion)
-
+            }
+            .frame(width: size, height: size)
+            .contentShape(Circle())
+            .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
+            .decorativePulse(delay: pulsePhase, isEnabled: pulseEnabled && !reduceMotion)
+            .overlay(alignment: .top) {
                 Text(title)
                     .font(AladdinFamilyType.subheadline(weight: .semibold))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.55)
+                    .minimumScaleFactor(0.5)
                     .allowsTightening(true)
+                    .frame(maxWidth: size + 28)
+                    .offset(y: size + 6)
+                    .allowsHitTesting(false)
             }
-            .frame(minWidth: size + 24, minHeight: size + 36)
         }
         .buttonStyle(.plain)
+        .frame(width: size, height: size)
         .accessibilityIdentifier(identifier)
         .accessibilityLabel(title)
         .accessibilityHint(accessibilityHint)

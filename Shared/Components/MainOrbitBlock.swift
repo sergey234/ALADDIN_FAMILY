@@ -13,32 +13,42 @@ struct MainOrbitDoorSpec: Identifiable {
     let action: () -> Void
 }
 
-/// Main home orbit: gold ring, family hero hub, glass doors, finger rotation (DragGesture).
+/// Preference so parents can react to measured orbit width (SE vs Pro).
+struct MainOrbitWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 390
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+/// Main home orbit: gold ring, family hero hub (face only), glass doors, finger rotation (A1).
 struct MainOrbitBlock: View {
     let doors: [MainOrbitDoorSpec]
-    let slotsUsed: Int
-    let slotsMax: Int
-    let antivirusEnabled: Bool
     let reduceMotion: Bool
-    let onHubTap: () -> Void
 
     @EnvironmentObject private var localizationManager: LocalizationManager
     @State private var orbitRotationDegrees: Double = 0
     @State private var dragStartRotation: Double = 0
+    /// `nil` = undecided; `true` = rotate orbit; `false` = leave vertical to ScrollView.
+    @State private var orbitDragIsHorizontal: Bool? = nil
     @GestureState private var isDraggingOrbit = false
+    /// Start unset so first paint waits for a real width (avoids 390→actual radius morph).
+    @State private var measuredWidth: CGFloat = 0
+    @State private var layoutReady = false
 
-    /// Door path diameter ≈ 2 × doorRadius (doors sit on the ring).
-    private static let ringSize: CGFloat = 356
-    /// Match Start hero slot exactly — cutout fills the circle, no letterbox bands.
-    private static let hubSize: CGFloat = 254
-    private static let doorSize: CGFloat = 76
-    /// Clear of hub radius 127 + half door 38 + gap.
-    private static let doorRadius: CGFloat = 178
-    private static let blockHeight: CGFloat = 470
-    /// Same optical nudge as SimpleHome `hybridHeroYNudge`.
-    private static let hubArtYNudge: CGFloat = -14
+    /// Design reference (iPhone 14/15-class width). SE scales down via GeometryReader.
+    private static let designDoorRadius: CGFloat = 178
+    private static let designHubSize: CGFloat = 254
+    private static let designDoorSize: CGFloat = 76
+    private static let designRingSize: CGFloat = 356
+    /// Same optical nudge as SimpleHome `hybridHeroYNudge` (scaled with layout).
+    private static let hubArtYNudgeDesign: CGFloat = -14
     /// Zoom past transparent PNG padding so art meets the circle edge (Start “сплошной” look).
     private static let hubArtFillScale: CGFloat = 1.16
+    /// Minimum clear gap between hub rim and door rim (pt) after scale.
+    private static let minHubDoorGap: CGFloat = 10
+    /// Extra half-width budget for door title under the circle (SE long labels).
+    private static let labelHalfPad: CGFloat = 36
 
     /// Static hub only (design spec §2) — not Start carousel.
     /// Owner pick 2026-12-11: Start R03 (mom+child+shield firewall) over cropped FamilyWalk.
@@ -51,6 +61,14 @@ struct MainOrbitBlock: View {
     ]
 
     var body: some View {
+        // Width from preference only (no GeometryReader layout root).
+        // Doors use `.position` on the circle center; pulse off until layoutReady so
+        // `decorativePulse`’s `.animation` cannot morph offsets between width samples.
+        let widthForLayout = measuredWidth > 1 ? measuredWidth : 390
+        let live = Self.layoutMetrics(forWidth: widthForLayout)
+        let cx = widthForLayout * 0.5
+        let cy = live.blockHeight * 0.5
+
         ZStack {
             Circle()
                 .stroke(
@@ -59,26 +77,32 @@ struct MainOrbitBlock: View {
                         : Color.secondaryGold.opacity(0.28),
                     lineWidth: reduceMotion ? 1 : 1.5
                 )
-                .frame(width: Self.ringSize, height: Self.ringSize)
+                .frame(width: live.ringSize, height: live.ringSize)
+                .position(x: cx, y: cy)
                 .allowsHitTesting(false)
 
-            hubView
+            hubView(hubSize: live.hubSize, artYNudge: live.hubArtYNudge)
+                .position(x: cx, y: cy)
 
             ForEach(Array(doors.enumerated()), id: \.element.id) { index, door in
-                let rest = restOffset(for: index, count: doors.count)
+                let rest = restOffset(
+                    for: index,
+                    count: doors.count,
+                    doorRadius: live.doorRadius
+                )
                 let offset = rotatedOffset(rest: rest, degrees: orbitRotationDegrees)
                 OrbitGlassDoor(
                     title: localizationManager.localized(door.titleKey),
                     accessibilityHint: localizationManager.localized(door.hintKey),
                     identifier: door.id,
-                    size: Self.doorSize,
+                    size: live.doorSize,
                     imageName: door.imageName,
                     systemImage: door.systemImage,
                     aliveIcon: door.aliveIcon,
                     badgeText: door.badgeText,
                     pulsePhase: Double(index) * 0.12,
                     reduceMotion: reduceMotion,
-                    pulseEnabled: !isDraggingOrbit
+                    pulseEnabled: layoutReady && !isDraggingOrbit
                 ) {
                     AnalyticsManager.shared.trackEvent(
                         "main_orbit_door_tap",
@@ -86,57 +110,127 @@ struct MainOrbitBlock: View {
                     )
                     door.action()
                 }
-                .offset(offset)
+                .position(x: cx + offset.width, y: cy + offset.height)
             }
         }
+        .frame(width: widthForLayout, height: live.blockHeight, alignment: .center)
         .frame(maxWidth: .infinity)
-        .frame(height: Self.blockHeight)
-        .contentShape(Rectangle())
-        // simultaneous so vertical ScrollView still works; angle updates only when |dx| dominates.
+        .opacity(layoutReady ? 1 : 0)
+        .animation(nil, value: measuredWidth)
+        .animation(nil, value: live.doorRadius)
+        .animation(nil, value: orbitRotationDegrees)
         .simultaneousGesture(orbitDragGesture)
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: MainOrbitWidthKey.self,
+                    value: geo.size.width
+                )
+            }
+        )
+        .onPreferenceChange(MainOrbitWidthKey.self) { newWidth in
+            let w = max(newWidth, 1)
+            var t = Transaction(animation: nil)
+            t.disablesAnimations = true
+            withTransaction(t) {
+                let delta = abs(measuredWidth - w)
+                measuredWidth = w
+                // Ignore sub-point noise; mark ready once we have a stable width.
+                if !layoutReady, delta < 0.5 || measuredWidth > 1 {
+                    layoutReady = true
+                }
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("main_orbit_block")
     }
 
-    // MARK: - Hub
+    /// Fit doors inside the phone width (SE ~320: shrink; wide phones: keep design size).
+    /// Enforces: (1) door+label inside screen half-width (2) hub/door rims do not overlap.
+    private static func layoutMetrics(forWidth width: CGFloat) -> (
+        doorRadius: CGFloat,
+        hubSize: CGFloat,
+        doorSize: CGFloat,
+        ringSize: CGFloat,
+        blockHeight: CGFloat,
+        hubArtYNudge: CGFloat
+    ) {
+        let safe = max(280, width)
+        let maxEdge = safe * 0.5 - 4
+        // Door center + half door + label pad must stay inside screen.
+        let neededHalf = designDoorRadius + designDoorSize * 0.5 + labelHalfPad
+        var scale = min(1, maxEdge / neededHalf)
+        var doorRadius = (designDoorRadius * scale).rounded()
+        var hubSize = (designHubSize * scale).rounded()
+        var doorSize = max(52, (designDoorSize * scale).rounded())
 
-    private var hubView: some View {
-        let hubTitle = localizationManager.localized(
-            "main_orbit_hub_slots_fmt",
-            slotsUsed,
-            slotsMax
-        )
-        // No slots chip on the art (Start-style). «N из M» remains on the family card under the orbit.
-        return Button {
-            HapticFeedback.impact(reduceMotion ? .soft : .light)
-            AnalyticsManager.shared.trackEvent("main_orbit_hub_tap", parameters: [:])
-            onHubTap()
-        } label: {
-            // Same stack as SimpleHome `hybridOrbitHeroView`: soft disk + fit+zoom cutout + thin gold ring.
-            // Transparent PNG shows StormMesh through — no opaque “stamp” gaps top/bottom.
-            ZStack {
-                Circle()
-                    .fill(Color.black.opacity(0.22))
-                    .frame(width: Self.hubSize, height: Self.hubSize)
-                heroImage
-                    .frame(width: Self.hubSize, height: Self.hubSize)
-                    .clipShape(Circle())
-                Circle()
-                    .stroke(Color.secondaryGold.opacity(0.28), lineWidth: 1.5)
-                    .frame(width: Self.hubSize, height: Self.hubSize)
+        // Hard edge clamp: door disk + title budget must stay inside half-width.
+        for _ in 0..<6 {
+            let edge = doorRadius + doorSize * 0.5 + labelHalfPad
+            guard edge > maxEdge else { break }
+            let overflow = edge - maxEdge
+            doorRadius = max(92, doorRadius - CGFloat(Darwin.ceil(Double(overflow))))
+            if doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge {
+                doorSize = max(48, doorSize - 2)
+            }
+            hubSize = min(hubSize, doorRadius * 1.35).rounded()
+        }
+
+        // Ensure hub rim + door rim do not collide (SE 7-door crowding).
+        for _ in 0..<4 {
+            let needGap = hubSize * 0.5 + doorSize * 0.5 + minHubDoorGap
+            guard doorRadius < needGap else { break }
+            hubSize = max(
+                108,
+                (doorRadius - doorSize * 0.5 - minHubDoorGap) * 2
+            ).rounded()
+            if doorRadius < hubSize * 0.5 + doorSize * 0.5 + minHubDoorGap {
+                doorSize = max(46, doorSize - 2)
             }
         }
-        .buttonStyle(.plain)
+
+        // Re-assert edge after gap shrink (doorSize may have changed).
+        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorRadius > 92 {
+            doorRadius -= 1
+        }
+        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorSize > 46 {
+            doorSize -= 1
+        }
+        hubSize = min(hubSize, max(108, (doorRadius - doorSize * 0.5 - minHubDoorGap) * 2)).rounded()
+
+        let ringSize = max(doorRadius * 2 - 8, (designRingSize * (doorRadius / designDoorRadius)).rounded())
+        let blockHeight = (doorRadius * 2 + doorSize + 52).rounded()
+        let hubArtYNudge = (hubArtYNudgeDesign * (hubSize / designHubSize)).rounded()
+        return (doorRadius, hubSize, doorSize, ringSize, blockHeight, hubArtYNudge)
+    }
+
+    // MARK: - Hub (face of family — no tap)
+
+    private func hubView(hubSize: CGFloat, artYNudge: CGFloat) -> some View {
+        // Decorative only: scroll passes through; family actions live on the card below.
+        ZStack {
+            Circle()
+                .fill(Color.black.opacity(0.22))
+                .frame(width: hubSize, height: hubSize)
+            heroImage(hubSize: hubSize, artYNudge: artYNudge)
+                .frame(width: hubSize, height: hubSize)
+                .clipShape(Circle())
+            Circle()
+                .stroke(Color.secondaryGold.opacity(0.28), lineWidth: 1.5)
+                .frame(width: hubSize, height: hubSize)
+        }
+        .allowsHitTesting(false)
         .shadow(color: Color.black.opacity(0.35), radius: 14, y: 8)
-        // Soft breath like Start doors (not image carousel — hub stays one static scene).
-        .decorativePulse(delay: 0.15, isEnabled: !isDraggingOrbit && !reduceMotion)
+        .decorativePulse(
+            delay: 0.15,
+            isEnabled: layoutReady && !isDraggingOrbit && !reduceMotion
+        )
+        .accessibilityHidden(true)
         .accessibilityIdentifier("main_orbit_hero")
-        .accessibilityLabel(localizationManager.localized("main_orbit_hub_a11y"))
-        .accessibilityValue(hubTitle)
     }
 
     @ViewBuilder
-    private var heroImage: some View {
+    private func heroImage(hubSize: CGFloat, artYNudge: CGFloat) -> some View {
         if let name = Self.hubAssetCandidates.first(where: { UIImage(named: $0) != nil }),
            let img = UIImage(named: name) {
             // Start recipe: scaledToFit in the circle, then zoom so transparent padding
@@ -145,8 +239,8 @@ struct MainOrbitBlock: View {
                 .resizable()
                 .scaledToFit()
                 .scaleEffect(Self.hubArtFillScale)
-                .offset(y: Self.hubArtYNudge)
-                .frame(width: Self.hubSize, height: Self.hubSize)
+                .offset(y: artYNudge)
+                .frame(width: hubSize, height: hubSize)
                 .clipped()
         } else {
             Circle()
@@ -161,12 +255,12 @@ struct MainOrbitBlock: View {
 
     // MARK: - Geometry
 
-    private func restOffset(for index: Int, count: Int) -> CGSize {
+    private func restOffset(for index: Int, count: Int, doorRadius: CGFloat) -> CGSize {
         guard count > 0 else { return .zero }
         // Start from top (-90° in standard math / 12 o'clock), clockwise.
         // Keep Double throughout — CGFloat×Darwin.cos is ambiguous on CI Xcode.
         let angle = (-Double.pi / 2) + (2 * Double.pi * Double(index) / Double(count))
-        let r = Double(Self.doorRadius)
+        let r = Double(doorRadius)
         return CGSize(width: r * Darwin.cos(angle), height: r * Darwin.sin(angle))
     }
 
@@ -186,22 +280,30 @@ struct MainOrbitBlock: View {
                 state = true
             }
             .onChanged { value in
-                // Prefer horizontal / tangential motion; ignore mostly-vertical (scroll).
-                // No HapticFeedback here — continuous drag must not buzz (§13).
                 let dx = value.translation.width
                 let dy = value.translation.height
-                guard abs(dx) >= abs(dy) * 0.65 else { return }
-                // Map horizontal drag to degrees (clockwise when dragging right on top arc).
+                if orbitDragIsHorizontal == nil {
+                    let dist = hypot(dx, dy)
+                    guard dist >= 10 else { return }
+                    // Lock axis once: vertical → page scroll; horizontal → orbit.
+                    orbitDragIsHorizontal = abs(dx) >= abs(dy) * 1.15
+                }
+                guard orbitDragIsHorizontal == true else { return }
+                // Finger right → doors follow clockwise on screen (SwiftUI y-down:
+                // positive degrees advance the same way as restOffset index order).
                 let delta = Double(dx) * 0.35
                 orbitRotationDegrees = dragStartRotation + delta
             }
             .onEnded { value in
-                // No snap haptic on P0 (optional selection() only if product asks later).
-                let dx = value.translation.width
-                let dy = value.translation.height
-                if abs(dx) >= abs(dy) * 0.65 {
+                if orbitDragIsHorizontal == true {
                     dragStartRotation = orbitRotationDegrees
+                    AnalyticsManager.shared.trackEvent(
+                        "main_orbit_rotate",
+                        parameters: ["degrees": Int(orbitRotationDegrees.rounded())]
+                    )
                 }
+                orbitDragIsHorizontal = nil
+                _ = value
             }
     }
 
