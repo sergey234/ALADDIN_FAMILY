@@ -51,7 +51,7 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Зелёный релиз | **Archive + Export + Upload** все OK · Job green ≠ TF, если `altool` FAIL |
 | Урок подписи | Content Filter + Shield Action: UUID в pbx Release SPECIFIER (§4c) |
 | Урок Version | Upload 16 на **1.0.1** FAIL (train closed) → ASC **+ 1.0.2** → marketing bump → push |
-| След. Upload | candidate **47** на train **1.0.4**; дальше build — только **48** после GO на bump |
+| След. Upload | candidate **48** на train **1.0.4**; дальше build — только **49** после GO на bump |
 
 One-pager дня: `docs/AppStore/WAVE3_TOMORROW_TASKS_2026-10-17_RU.md`.
 Portal session: `docs/AppStore/WAVE3_PORTAL_6_TASKS_STATUS_AND_CLICKS_RU.md`.
