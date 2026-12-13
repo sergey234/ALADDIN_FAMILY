@@ -11,9 +11,9 @@
 App:          ai.aladdin  (ALADDIN AI)
 Team:         B3WGHSWL79  (SAUDAPAYDI)   ← НЕ 6CJVBBUGSN
 Version:      1.0.4       (= marketing / ASC iOS version, поезд уже создан в ASC)
-Build:        49          (= CFBundleVersion / upload candidate)
-PREV_BUILD:   49
-NEXT_BUILD:   50          ← подставлять ТОЛЬКО после GO на bump
+Build:        50          (= CFBundleVersion / upload candidate)
+PREV_BUILD:   50
+NEXT_BUILD:   51          ← подставлять ТОЛЬКО после GO на bump
 CURRENT_MARKETING_VERSION = 1.0.4
 Ветка:        master
 Remote:       git@github.com:sergey234/ALADDIN_FAMILY.git
@@ -24,9 +24,9 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Что | Куда смотреть | Сейчас |
 |-----|---------------|--------|
 | Version | ASC «iOS App Version» + код `MARKETING_VERSION` / `appVersion` | **1.0.4** |
-| Build | код `CFBundleVersion` / `buildNumber` | **49** |
+| Build | код `CFBundleVersion` / `buildNumber` | **50** |
 | Review | ASC · build **38** · 2.1 (demo QR) — ответ письмом + QR 14d; код UX/онбординг/trial в **40** | |
-| След. Build | только после **«GO на bump»** | **50** |
+| След. Build | только после **«GO на bump»** | **51** |
 | След. Version | ASC train **1.0.4** уже создан владельцем | дальше — только по GO |
 | Push | только после **«GO на push»** | `git push origin master` → CI Archive+Upload |
 
@@ -36,7 +36,8 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 
 | Слой | Факт |
 |------|------|
-| Последний push | Version **1.0.4** · Build **49** на origin (этот релиз; **44 пропущен** по GO владельца) |
+| Последний push | Version **1.0.4** · Build **50** на origin (этот релиз; **44 пропущен** по GO владельца) |
+| Build **50** содержимое | Orbit re-lock frame(width: measuredWidth) center on SE · fallback 320 not 390 · gutters ≥24/28 |
 | Build **49** содержимое | Orbit parent-width (no force 390) · Main gutters content≥24 / header≥28 · SE edge fix |
 | Build **48** содержимое | Main SE L/R gutters restore (header ≥24 · content ≥20) · verify lock vs ≤390→16 |
 | Build **47** содержимое | Places journal hybrid · Driving per-member + family summary · slots SSOT Free=4 |
@@ -52,7 +53,7 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Зелёный релиз | **Archive + Export + Upload** все OK · Job green ≠ TF, если `altool` FAIL |
 | Урок подписи | Content Filter + Shield Action: UUID в pbx Release SPECIFIER (§4c) |
 | Урок Version | Upload 16 на **1.0.1** FAIL (train closed) → ASC **+ 1.0.2** → marketing bump → push |
-| След. Upload | candidate **49** на train **1.0.4**; дальше build — только **50** после GO на bump |
+| След. Upload | candidate **50** на train **1.0.4**; дальше build — только **51** после GO на bump |
 
 One-pager дня: `docs/AppStore/WAVE3_TOMORROW_TASKS_2026-10-17_RU.md`.
 Portal session: `docs/AppStore/WAVE3_PORTAL_6_TASKS_STATUS_AND_CLICKS_RU.md`.
@@ -475,8 +476,8 @@ F. TestFlight: Version 1.0.1 · Build 13
 ## 9. Актуальная пара (обновлять после каждого успешного bump)
 
 ```text
-PREV_BUILD = 49
-NEXT_BUILD = 50
+PREV_BUILD = 50
+NEXT_BUILD = 51
 CURRENT_MARKETING_VERSION = 1.0.4
 ```
 
