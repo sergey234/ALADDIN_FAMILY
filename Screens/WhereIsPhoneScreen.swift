@@ -109,7 +109,8 @@ struct WhereIsPhoneScreen: View {
     @State private var mapCameraToken: Int = 0
     @State private var placeCount = 0
     @State private var latestEvent: GeofenceDayEvent?
-    @State private var todayTrail: [GeofenceDayEvent] = []
+    @State private var todayTrail: [GeofenceDayEventDisplay] = []
+    @State private var showClearJournalConfirm = false
     @State private var shares: [WherePhoneShare] = []
     @State private var remoteSignals: [WherePhoneFamilySignal] = []
     @State private var remotePoints: [WherePhoneFamilyPoint] = []
@@ -3421,12 +3422,18 @@ struct WhereIsPhoneScreen: View {
 
     /// HUB-P1.5 — chronological day trail (places + trips), real data only.
     private func memberDayJournalCard(memberId: String) -> some View {
-        let trail = journalTrailForPeriod()
+        let trail = GeofenceEventStore.coalescedForDisplay(journalTrailForPeriod())
         let trips = journalTripsForPeriod(memberId: memberId)
         return VStack(alignment: .leading, spacing: Spacing.s) {
             Text(localizationManager.localized("map_journal_title"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.textPrimary)
+            if !trail.isEmpty {
+                Text(localizationManager.localized("map_journal_points_caption"))
+                    .font(.caption2)
+                    .foregroundColor(.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if trail.isEmpty && trips.isEmpty {
                 Text(
                     journalPeriod == .today
@@ -3442,7 +3449,7 @@ struct WhereIsPhoneScreen: View {
                         .font(.caption)
                         .foregroundColor(.textSecondary)
                     let idx = min(max(0, Int(journalIndex.rounded())), trail.count - 1)
-                    Text(trailLine(trail[idx]))
+                    Text(trailDisplayLine(trail[idx]))
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.secondaryGold)
                         .fixedSize(horizontal: false, vertical: true)
@@ -3472,7 +3479,7 @@ struct WhereIsPhoneScreen: View {
                     .accessibilityIdentifier("where_phone_day_journal_scrub")
                 }
                 ForEach(trail) { event in
-                    Text(trailLine(event))
+                    Text(trailDisplayLine(event))
                         .font(.caption)
                         .foregroundColor(.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -4538,11 +4545,15 @@ struct WhereIsPhoneScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(localizationManager.localized("map_journal_points_caption"))
+                        .font(.caption2)
+                        .foregroundColor(.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(localizationManager.localized("map_journal_scrub_hint"))
                         .font(.caption)
                         .foregroundColor(.textSecondary)
                     let idx = min(max(0, Int(journalIndex.rounded())), todayTrail.count - 1)
-                    Text(trailLine(todayTrail[idx]))
+                    Text(trailDisplayLine(todayTrail[idx]))
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -4574,15 +4585,59 @@ struct WhereIsPhoneScreen: View {
                         .accessibilityIdentifier("where_phone_journal_scrub")
                     }
                     ForEach(todayTrail) { event in
-                        Text(trailLine(event))
+                        Text(trailDisplayLine(event))
                             .font(.caption)
                             .foregroundColor(.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    Button {
+                        showClearJournalConfirm = true
+                    } label: {
+                        Text(localizationManager.localized("map_journal_clear_today"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.secondaryGold)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("where_phone_journal_clear")
                 }
                 .accessibilityIdentifier("where_phone_trail")
             }
         }
+        .alert(
+            localizationManager.localized("map_journal_clear_confirm_title"),
+            isPresented: $showClearJournalConfirm
+        ) {
+            Button(localizationManager.localized("common_cancel"), role: .cancel) {}
+            Button(localizationManager.localized("map_journal_clear_today"), role: .destructive) {
+                let removed = GeofenceEventStore.clearToday()
+                todayTrail = []
+                journalIndex = 0
+                latestEvent = nil
+                statusText = removed > 0
+                    ? localizationManager.localized("map_journal_cleared")
+                    : localizationManager.localized("map_journal_empty")
+                SelectionHaptic.selection()
+            }
+        } message: {
+            Text(localizationManager.localized("map_journal_clear_confirm_body"))
+        }
+    }
+
+    private func trailDisplayLine(_ event: GeofenceDayEventDisplay) -> String {
+        let actionKey = event.isArrival ? "where_phone_signal_arrived" : "where_phone_signal_left"
+        let action = String(
+            format: localizationManager.localized(actionKey),
+            event.regionName
+        )
+        let base = "\(event.time) · \(action)"
+        if event.repeatCount > 1 {
+            return String(
+                format: localizationManager.localized("map_journal_repeat_fmt"),
+                base,
+                event.repeatCount
+            )
+        }
+        return base
     }
 
     private func trailLine(_ event: GeofenceDayEvent) -> String {
@@ -4836,7 +4891,7 @@ struct WhereIsPhoneScreen: View {
     private func reload() {
         placeCount = WherePhonePlaceCount.current()
         latestEvent = GeofenceEventStore.events(lastDays: 7).first
-        todayTrail = GeofenceEventStore.todayEvents().sorted { $0.createdAt < $1.createdAt }
+        todayTrail = GeofenceEventStore.coalescedForDisplay(GeofenceEventStore.todayEvents())
         travelMinutesToday = WherePhoneTravel.minutesInTransitToday()
         shares = WherePhoneShareStore.load()
         applyBestMapPin()

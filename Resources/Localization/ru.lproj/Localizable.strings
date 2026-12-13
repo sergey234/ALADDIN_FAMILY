@@ -4507,3 +4507,16 @@
 "place_mute_settings_manage" = "Настроить паузу";
 "place_mute_active_fmt" = "Пауза до %@";
 "place_mute_inactive" = "Сейчас без паузы";
+
+"map_journal_points_caption" = "Точки журнала (не push-уведомления)";
+"map_journal_clear_today" = "Очистить за сегодня";
+"map_journal_clear_confirm_title" = "Очистить журнал?";
+"map_journal_clear_confirm_body" = "Удалим точки мест за сегодня на этом телефоне. Push и поездки не трогаем.";
+"map_journal_cleared" = "Журнал за сегодня очищен";
+"map_journal_repeat_fmt" = "%@ · ×%d";
+
+"driving_reports_stats_for" = "Статистика · %@";
+"driving_reports_family_summary" = "Сводка семьи";
+"driving_reports_family_summary_hint" = "Сумма по всем, у кого есть поездки";
+"driving_reports_empty_other_device" = "Пока нет поездок «%@» за этот период. Они появятся с телефона участника после синка.";
+"driving_reports_viewing_family" = "Вся семья";

@@ -172,7 +172,14 @@ struct DrivingReportsModal: View {
         return currentUserId
     }
 
+    private var isFamilySummaryMode: Bool {
+        resolvedMemberId == FamilyDrivingTripLedger.familySummaryMemberId
+    }
+
     private var selectedMemberName: String {
+        if isFamilySummaryMode {
+            return localizationManager.localized("driving_reports_viewing_family")
+        }
         let device = FamilyDrivingTripLedger.currentDeviceMember()
         if resolvedMemberId == device.id || resolvedMemberId == "current" || resolvedMemberId.isEmpty {
             return localizationManager.localized("where_phone_you")
@@ -241,6 +248,9 @@ struct DrivingReportsModal: View {
                         .padding(.horizontal, Spacing.screenPadding)
                         .padding(.top, Spacing.m)
                     }
+
+                    familySummaryToggleRow
+                        .padding(.horizontal, Spacing.screenPadding)
 
                     /// JOB03 CapCut · Gold SUV · UI 112×112 · Driving sheet hero (H18).
                     drivingHeroSUVRow
@@ -382,12 +392,68 @@ struct DrivingReportsModal: View {
     
     // MARK: - Stats Section
     
+    private var familySummaryToggleRow: some View {
+        HStack(spacing: Spacing.s) {
+            Button {
+                HapticFeedback.selection()
+                if isFamilySummaryMode {
+                    selectedUserId = currentUserId
+                } else {
+                    selectedUserId = FamilyDrivingTripLedger.familySummaryMemberId
+                }
+            } label: {
+                Text(
+                    isFamilySummaryMode
+                        ? localizationManager.localized("where_phone_you")
+                        : localizationManager.localized("driving_reports_family_summary")
+                )
+                .font(.caption.weight(.bold))
+                .foregroundColor(.secondaryGold)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    Capsule()
+                        .stroke(Color.secondaryGold.opacity(0.55), lineWidth: 1.5)
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("driving_reports_family_summary_toggle")
+
+            if isFamilySummaryMode {
+                Text(localizationManager.localized("driving_reports_family_summary_hint"))
+                    .font(.caption2)
+                    .foregroundColor(.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
     private func statsSection(stats: DrivingStats) -> some View {
         VStack(spacing: Spacing.m) {
-            Text(localizationManager.localized("driving_reports_stats_title"))
+            Text(
+                String(
+                    format: localizationManager.localized("driving_reports_stats_for"),
+                    selectedMemberName
+                )
+            )
                 .font(AladdinFamilyType.title3())
                 .foregroundColor(.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("driving_reports_stats_owner")
+
+            if stats.totalTrips == 0, isViewingOtherFamilyMember, !isFamilySummaryMode {
+                Text(
+                    String(
+                        format: localizationManager.localized("driving_reports_empty_other_device"),
+                        selectedMemberName
+                    )
+                )
+                .font(.caption)
+                .foregroundColor(.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("driving_reports_empty_other")
+            }
 
             // QA-06 A: 2×2 grid, short labels; score shown in full (e.g. 4.0/10).
             LazyVGrid(
@@ -1001,9 +1067,14 @@ struct DrivingReportsModal: View {
         
         print("✅ DrivingReportsModal: Загрузка пользователей завершена. Всего: \(users.count), текущий: \(currentUserId)")
         
-        // P0.4f: default empty/invalid → this device («Вы»). Keep explicit user picks.
+        // P0.4f: default empty/invalid → this device («Вы»). Keep explicit user picks + family summary.
         let deviceId = FamilyDrivingTripLedger.currentDeviceMember().id
-        let selectedStillValid = !selectedUserId.isEmpty && users.contains(where: { $0.id == selectedUserId })
+        let selectedStillValid = !selectedUserId.isEmpty && (
+            users.contains(where: { $0.id == selectedUserId })
+                || selectedUserId == FamilyDrivingTripLedger.familySummaryMemberId
+                || selectedUserId == deviceId
+                || selectedUserId == currentUserId
+        )
         if !selectedStillValid {
             selectedUserId = (!currentUserId.isEmpty ? currentUserId : deviceId)
             print("✅ DrivingReportsModal: selectedUserId → \(selectedUserId) (device default)")

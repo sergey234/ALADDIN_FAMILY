@@ -83,10 +83,17 @@ class DrivingReportsViewModel: ObservableObject {
         var remote: [DrivingReport] = []
         do {
             let apiPeriod = (normalizedPeriod == "today") ? "week" : normalizedPeriod
+            let uidRaw = userId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            // Family summary → no userId query (server returns all); never send sentinel as SQL id.
+            let apiUserId: String? = {
+                if uidRaw.isEmpty || uidRaw == "current" { return uidRaw.isEmpty ? nil : uidRaw }
+                if uidRaw == FamilyDrivingTripLedger.familySummaryMemberId { return nil }
+                return uidRaw
+            }()
             // Q8/Q11: 12s timeout — spinner must not hang forever; fall back to local ledger.
             remote = try await withTimeout(seconds: 12) {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[DrivingReport], Error>) in
-                    self.apiService.getDrivingReports(userId: userId, period: apiPeriod) { result in
+                    self.apiService.getDrivingReports(userId: apiUserId, period: apiPeriod) { result in
                         continuation.resume(with: result)
                     }
                 }
@@ -95,8 +102,23 @@ class DrivingReportsViewModel: ObservableObject {
                 let start = FamilyDrivingTripLedger.periodStart("today")
                 remote = remote.filter { $0.startTime >= start }
             }
-            if let uid = userId?.trimmingCharacters(in: .whitespacesAndNewlines), !uid.isEmpty, uid != "current" {
-                remote = remote.filter { $0.userId == uid }
+            let uid = userId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if uid == FamilyDrivingTripLedger.familySummaryMemberId {
+                // Keep all remote trips for family rollup.
+            } else if !uid.isEmpty, uid != "current" {
+                // Strict per-member: drop empty/mismatched userId (prevents «Вадим = те же 7»).
+                remote = remote.filter { report in
+                    let rid = report.userId.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return rid == uid
+                }
+            } else {
+                let deviceId = FamilyDrivingTripLedger.currentDeviceMember().id
+                remote = remote.filter { report in
+                    let rid = report.userId.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return rid.isEmpty
+                        || rid == "current"
+                        || rid == deviceId
+                }
             }
         } catch {
             let networkError = NetworkError.from(error)

@@ -12,6 +12,17 @@ struct GeofenceDayEvent: Codable, Equatable, Identifiable {
     let createdAt: Date
 }
 
+/// Journal row after UI coalesce (repeatCount > 1 = duplicates at same minute).
+struct GeofenceDayEventDisplay: Identifiable, Equatable {
+    var id: String
+    let time: String
+    let action: String
+    let isArrival: Bool
+    let regionName: String
+    var createdAt: Date
+    var repeatCount: Int
+}
+
 enum GeofenceEventStore {
     private static let key = "aladdin_geofence_day_events_v1"
     /// geo-03: храним до 7 суток enter/exit (не линию маршрута).
@@ -44,11 +55,60 @@ enum GeofenceEventStore {
     }
 
     /// Flip-flop + same-direction spam window (GPS jitter at fence edge).
-    private static let hysteresisSeconds: TimeInterval = 240
+    /// Hybrid 2026-12: 15 min (was 4) — fewer «пришёл/ушёл» at fence edge.
+    private static let hysteresisSeconds: TimeInterval = 15 * 60
     /// Confirm enter/exit after staying that way (reduces 1-minute flip-flops).
     private static let dwellConfirmSeconds: TimeInterval = 75
-    private static let lastEventPrefix = "geofence_last_event_v2_"
+    private static let lastEventPrefix = "geofence_last_event_v3_"
+    /// Place-name (+ coarse geo) dedupe — catches duplicate regions labeled «Моё место».
+    private static let lastPlacePrefix = "geofence_last_place_v1_"
     private static var pendingConfirmTasks: [String: Task<Void, Never>] = [:]
+
+    /// Clear local journal points for today only (confirm in UI). Does not touch push history / server.
+    @discardableResult
+    static func clearToday() -> Int {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: Date())
+        guard let end = cal.date(byAdding: .day, value: 1, to: start) else { return 0 }
+        var all = load()
+        let before = all.count
+        all.removeAll { $0.createdAt >= start && $0.createdAt < end }
+        let removed = before - all.count
+        guard removed > 0 else { return 0 }
+        save(all)
+        NotificationCenter.default.post(name: .geofenceDayEventsDidChange, object: nil)
+        return removed
+    }
+
+    /// UI coalesce: same minute + direction + place name → one row (repeatCount).
+    static func coalescedForDisplay(_ events: [GeofenceDayEvent]) -> [GeofenceDayEventDisplay] {
+        guard !events.isEmpty else { return [] }
+        let sorted = events.sorted { $0.createdAt < $1.createdAt }
+        var out: [GeofenceDayEventDisplay] = []
+        for e in sorted {
+            if let last = out.last,
+               last.time == e.time,
+               last.isArrival == e.isArrival,
+               last.regionName.caseInsensitiveCompare(e.regionName) == .orderedSame {
+                out[out.count - 1].repeatCount += 1
+                out[out.count - 1].createdAt = e.createdAt
+                out[out.count - 1].id = e.id
+            } else {
+                out.append(
+                    GeofenceDayEventDisplay(
+                        id: e.id,
+                        time: e.time,
+                        action: e.action,
+                        isArrival: e.isArrival,
+                        regionName: e.regionName,
+                        createdAt: e.createdAt,
+                        repeatCount: 1
+                    )
+                )
+            }
+        }
+        return out
+    }
 
     /// Entry from CoreLocation — schedules dwell confirm, then commits once.
     @MainActor
@@ -108,32 +168,26 @@ enum GeofenceEventStore {
         isArrival: Bool,
         localization: LocalizationManager
     ) {
-        // Hysteresis: skip opposite OR same-direction bounce within window.
-        let hystKey = "\(lastEventPrefix)\(regionIdentifier)"
-        let defaults = UserDefaults.standard
-        if let raw = defaults.string(forKey: hystKey) {
-            let parts = raw.split(separator: "|", maxSplits: 1)
-            if parts.count == 2,
-               let ts = Double(parts[0]) {
-                let wasArrival = parts[1] == "in"
-                let age = Date().timeIntervalSince1970 - ts
-                if age < hysteresisSeconds {
-                    if wasArrival == isArrival {
-                        print("ℹ️ GeofenceEventStore: same-direction dedupe \(regionIdentifier) age=\(Int(age))s")
-                        return
-                    }
-                    print("ℹ️ GeofenceEventStore: hysteresis skip \(regionIdentifier) \(isArrival ? "in" : "out") age=\(Int(age))s")
-                    return
-                }
-            }
-        }
-        defaults.set(
-            "\(Date().timeIntervalSince1970)|\(isArrival ? "in" : "out")",
-            forKey: hystKey
-        )
-
         let resolved = resolveGeofenceName(regionId: regionIdentifier, localization: localization)
         let name = resolved.displayName
+        let geoBucket = coarseGeoBucket(resolved.coordinate)
+
+        // Hysteresis: skip opposite OR same-direction bounce within window (per region id).
+        let hystKey = "\(lastEventPrefix)\(regionIdentifier)"
+        let defaults = UserDefaults.standard
+        if shouldSkipByHysteresis(defaults: defaults, key: hystKey, isArrival: isArrival) {
+            return
+        }
+        // Place+geo dedupe: duplicate fences with same label «Моё место» near same coords.
+        let placeKey = "\(lastPlacePrefix)\(normalizedPlaceKey(name))_\(geoBucket)"
+        if shouldSkipByHysteresis(defaults: defaults, key: placeKey, isArrival: isArrival) {
+            print("ℹ️ GeofenceEventStore: place+geo dedupe name=\(name) bucket=\(geoBucket)")
+            return
+        }
+        let stamp = "\(Date().timeIntervalSince1970)|\(isArrival ? "in" : "out")"
+        defaults.set(stamp, forKey: hystKey)
+        defaults.set(stamp, forKey: placeKey)
+
         let formatter = DateFormatter()
         formatter.locale = localization.locale
         formatter.dateFormat = "HH:mm"
@@ -278,6 +332,37 @@ enum GeofenceEventStore {
         }
 
         NotificationCenter.default.post(name: .geofenceDayEventsDidChange, object: nil)
+    }
+
+    private static func shouldSkipByHysteresis(
+        defaults: UserDefaults,
+        key: String,
+        isArrival: Bool
+    ) -> Bool {
+        guard let raw = defaults.string(forKey: key) else { return false }
+        let parts = raw.split(separator: "|", maxSplits: 1)
+        guard parts.count == 2, let ts = Double(parts[0]) else { return false }
+        let wasArrival = parts[1] == "in"
+        let age = Date().timeIntervalSince1970 - ts
+        guard age < hysteresisSeconds else { return false }
+        if wasArrival == isArrival {
+            print("ℹ️ GeofenceEventStore: same-direction dedupe key=\(key) age=\(Int(age))s")
+        } else {
+            print("ℹ️ GeofenceEventStore: hysteresis skip key=\(key) \(isArrival ? "in" : "out") age=\(Int(age))s")
+        }
+        return true
+    }
+
+    private static func normalizedPlaceKey(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// ~110 m grid — same fence / duplicate region near identical spot.
+    private static func coarseGeoBucket(_ coordinate: CLLocationCoordinate2D?) -> String {
+        guard let c = coordinate, CLLocationCoordinate2DIsValid(c) else { return "nogeo" }
+        let lat = (c.latitude * 1000).rounded() / 1000
+        let lon = (c.longitude * 1000).rounded() / 1000
+        return String(format: "%.3f_%.3f", lat, lon)
     }
 
     private static func isSchoolName(_ name: String, localization: LocalizationManager) -> Bool {

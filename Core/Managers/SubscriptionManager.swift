@@ -855,17 +855,30 @@ final class SubscriptionManager: ObservableObject {
     /// SSOT `trial_end` from server (epoch seconds). Survives lag / reinstall restore path.
     private static let recoverableTrialEndEpochKey = "recoverable_trial_end_epoch"
 
-    /// SSOT для UI: level = `getCurrentLevel()`, M = тот же кап, что `canAddFamilyMember` / FamilyScreen.
-    /// Нельзя показывать «1 из 3» на Main при gate «1 из 1» на Семье (Hybrid-B drift).
+    /// Chip «N из M»: M всегда от подписанного тарифа (`TariffEntitlements`), не от stale server max.
+    /// Free=4 · Trial=6 · Personal=4 · Family=6 · Premium=15.
+    func rosterSlotsMaxForDisplay(level: SubscriptionLevel? = nil) -> Int {
+        Self.familyMemberLimitStatic(for: level ?? getCurrentLevel())
+    }
+
+    /// Add-gate: не выше плана и не выше сервера (меньше 409). Display chip uses `rosterSlotsMaxForDisplay`.
+    func rosterSlotsLimitForAdd(level: SubscriptionLevel? = nil) -> Int {
+        let tariffMax = rosterSlotsMaxForDisplay(level: level)
+        let snap = familyQuotaSnapshot.max
+        guard snap > 0 else { return tariffMax }
+        if familyQuotaSnapshot.source == .serverStats, snap != tariffMax {
+            logger.business(
+                "⚠️ ROSTER_SLOTS_DRIFT displayTariff=\(tariffMax) serverMax=\(snap) level=\((level ?? getCurrentLevel()).rawValue) source=\(familyQuotaSnapshot.source.rawValue)"
+            )
+        }
+        return min(snap, tariffMax)
+    }
+
+    /// SSOT для UI: level = `getCurrentLevel()`, M = тарифный кап (совпадает с подписью «Бесплатный/Семейный/…»).
+    /// Add-gate отдельно: `rosterSlotsLimitForAdd` = min(server, tariff).
     func effectiveFamilyDisplay(localRosterCount: Int? = nil) -> EffectiveFamilyDisplay {
         let level = getCurrentLevel()
-        let tariffMax = Self.familyMemberLimitStatic(for: level)
-        // Prefer live quota snapshot (serverStats / tariffFallback) so Main Y == Family Y.
-        let slotsMax: Int = {
-            let snap = familyQuotaSnapshot.max
-            if snap > 0 { return snap }
-            return tariffMax
-        }()
+        let slotsMax = rosterSlotsMaxForDisplay(level: level)
         let localCount = max(0, localRosterCount ?? FamilyLocalStore.persistedLocalRosterCount())
         let quotaUsed: Int
         if familyQuotaSnapshot.source == .persistedCache {
@@ -873,6 +886,7 @@ final class SubscriptionManager: ObservableObject {
         } else {
             quotaUsed = max(localCount, familyQuotaSnapshot.used)
         }
+        let cappedUsed = slotsMax > 0 ? min(quotaUsed, slotsMax) : quotaUsed
         let trialDays: Int? = {
             guard level == .trial, let end = resolvedActiveTrialEndDate else { return nil }
             let days = Calendar.current.dateComponents([.day], from: Date(), to: end).day ?? 0
@@ -881,7 +895,7 @@ final class SubscriptionManager: ObservableObject {
         return EffectiveFamilyDisplay(
             level: level,
             slotsMax: slotsMax,
-            slotsUsed: quotaUsed,
+            slotsUsed: cappedUsed,
             isOverCapacity: slotsMax > 0 && quotaUsed > slotsMax,
             trialDaysRemaining: trialDays
         )
@@ -956,14 +970,14 @@ final class SubscriptionManager: ObservableObject {
 
     /// Central guard for adding family members. Used by FamilyScreen, FamilyRegistrationViewModel, AddMemberOptionsScreen.
     /// Returns whether allowed, user-facing message if blocked, and whether upgrade is suggested.
-    /// Hybrid-B: limit = `familyQuotaSnapshot` (serverStats wins over local/DEBUG tariff).
+    /// Limit = min(server roster max, tariff cap for labeled level) — never above plan, never above server.
     func canAddFamilyMember(currentCount: Int) -> (allowed: Bool, message: String?, upgradeSuggested: Bool) {
-        let limit = familyQuotaSnapshot.max
+        let limit = rosterSlotsLimitForAdd()
         // Persisted cache can become stale after reinstall/login switch or partial sync.
         // For local gating prefer current UI count when snapshot source is persisted cache.
         let effectiveUsed: Int
         if familyQuotaSnapshot.source == .persistedCache {
-            effectiveUsed = max(0, min(currentCount, limit))
+            effectiveUsed = max(0, min(currentCount, max(limit, 1)))
         } else {
             effectiveUsed = max(currentCount, familyQuotaSnapshot.used)
         }
@@ -980,9 +994,9 @@ final class SubscriptionManager: ObservableObject {
         return (true, nil, false)
     }
 
-    /// User-facing roster full copy: always show server-ish used/max (not a lone inflated "3").
+    /// User-facing roster full copy: used/max from add-gate (tariff-clamped), not raw stale server alone.
     func familyRosterLimitReachedUserMessage(used: Int? = nil, limit: Int? = nil) -> String {
-        let maxSlots = max(0, limit ?? familyQuotaSnapshot.max)
+        let maxSlots = max(0, limit ?? rosterSlotsLimitForAdd())
         let usedSlots = max(0, used ?? familyQuotaSnapshot.used)
         let isRussian = (UserDefaults.standard.string(forKey: AppConfig.UserDefaultsKeys.appLanguage) ?? "ru") == "ru"
         if maxSlots > 0 {
@@ -1961,8 +1975,8 @@ final class SubscriptionManager: ObservableObject {
             break
         }
 
-        // Hybrid-B: slots SSOT = last `familyRosterMax` from stats when present; tariffFallback only otherwise.
-        // Matrix: free=1 · trial=3 · personal=2 · family=6 · premium=15
+        // Hybrid-B: persist server roster max for add-gate; chip UI uses TariffEntitlements via rosterSlotsMaxForDisplay.
+        // Matrix: free=4 · trial=6 · personal=4 · family=6 · premium=15
         let levelForFamilyCap = subscriptionLevelForFamilyMemberCap(status)
         let tariffBasedLimit = familyMemberLimit(for: levelForFamilyCap)
         let trimmedFamilyId = FamilyLocalStore.loadPersistedFamilyId()

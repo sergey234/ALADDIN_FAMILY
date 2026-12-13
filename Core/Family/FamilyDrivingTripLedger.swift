@@ -470,18 +470,32 @@ enum FamilyDrivingTripLedger {
         }
     }
 
+    /// Sentinel for admin «Сводка семьи» (sum of all local trips — not a fake member).
+    static let familySummaryMemberId = "__family_summary__"
+
     static func reports(memberId: String?, period: String) -> [DrivingReport] {
         let start = periodStart(period)
         let mid = (memberId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return loadAll().filter { report in
             guard report.startTime >= start else { return false }
-            guard !mid.isEmpty, mid != "current" else { return true }
+            // Explicit family rollup — all trips in period on this device/ledger.
+            if mid == familySummaryMemberId { return true }
+            // Never open-filter on empty mid when caller meant a specific person.
+            guard !mid.isEmpty, mid != "current" else {
+                // «current» / empty → this device aliases only (not whole family).
+                let deviceId = currentDeviceMember().id
+                return report.userId == deviceId
+                    || report.userId == "current"
+                    || report.userId.isEmpty
+                    || (!deviceId.isEmpty && report.userId == deviceId)
+            }
             // «current» / this device: also match empty / current aliases.
             if mid == currentDeviceMember().id {
                 return report.userId == mid
                     || report.userId == "current"
                     || report.userId.isEmpty
             }
+            // Other member: strict match only — no empty userId bleed.
             return report.userId == mid
         }
         .sorted { $0.startTime > $1.startTime }

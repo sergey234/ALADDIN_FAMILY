@@ -325,12 +325,45 @@ final class SubscriptionFamilyLimitsTests: XCTestCase {
         )
         subscriptionManager.applyFamilyRosterQuotaFromFamilyStats(stats)
 
-        XCTAssertEqual(subscriptionManager.currentFamilyLimit, 1, "Must follow serverStats max=1 (no optimistic 3)")
+        XCTAssertEqual(subscriptionManager.currentFamilyLimit, 1, "Snapshot keeps serverStats max=1")
         let display = subscriptionManager.effectiveFamilyDisplay(localRosterCount: 1)
-        XCTAssertEqual(display.slotsMax, 1)
+        XCTAssertEqual(display.slotsMax, 6, "Chip M follows trial tariff (6), not stale server 1")
         XCTAssertEqual(display.level, .trial)
         let (allowed, _, _) = subscriptionManager.canAddFamilyMember(currentCount: 1)
-        XCTAssertFalse(allowed, "Must not unlock Add while server cap is still 1")
+        XCTAssertFalse(allowed, "Add-gate still min(server=1, tariff=6) — must not unlock")
+    }
+
+    /// Free label must never show server leftover max=6 on the chip.
+    func testFreeDisplayClampsStaleServerMaxSix() {
+        UserDefaults.standard.set("FAM_FREE_DRIFT", forKey: FamilyLocalStore.familyIdKey)
+        UserDefaults.standard.synchronize()
+        let free = SubscriptionStatus(
+            level: .free,
+            isActive: true,
+            expiresAt: nil,
+            trialInfo: nil,
+            limits: SubscriptionLimits.freeLimits,
+            components: [],
+            lastUpdated: Date()
+        )
+        subscriptionManager.updateSubscriptionStatus(free)
+        let stats = FamilyStatsResponse(
+            totalMembers: 2,
+            totalDevices: 0,
+            totalThreats: 0,
+            protectionLevel: 80,
+            familyStatus: "protected",
+            familyStatusMessage: nil,
+            familyRosterUsed: 2,
+            familyRosterMax: 6,
+            ownerSubscriptionTier: "free"
+        )
+        subscriptionManager.applyFamilyRosterQuotaFromFamilyStats(stats)
+        let display = subscriptionManager.effectiveFamilyDisplay(localRosterCount: 2)
+        XCTAssertEqual(display.level, .free)
+        XCTAssertEqual(display.slotsMax, 4, "Free chip must be 4, not stale server 6")
+        XCTAssertEqual(subscriptionManager.rosterSlotsLimitForAdd(), 4)
+        XCTAssertFalse(subscriptionManager.canAddFamilyMember(currentCount: 4).0)
     }
 
     /// After server heal returns trial max=3, add is allowed at used=1.
@@ -370,9 +403,9 @@ final class SubscriptionFamilyLimitsTests: XCTestCase {
 
         XCTAssertEqual(subscriptionManager.currentFamilyLimit, 3)
         let display = subscriptionManager.effectiveFamilyDisplay(localRosterCount: 1)
-        XCTAssertEqual(display.slotsMax, 3)
+        XCTAssertEqual(display.slotsMax, 6, "Chip follows trial tariff=6")
         let (allowed, _, _) = subscriptionManager.canAddFamilyMember(currentCount: 1)
-        XCTAssertTrue(allowed, "Server trial max=3 must allow add when only 1 used")
+        XCTAssertTrue(allowed, "Add-gate min(server=3, tariff=6) allows add when only 1 used")
     }
 
     func testParseFamilyRosterFullCapacityFrom409Detail() {
@@ -429,8 +462,10 @@ final class SubscriptionFamilyLimitsTests: XCTestCase {
             ownerSubscriptionTier: "free"
         )
         subscriptionManager.applyFamilyRosterQuotaFromFamilyStats(stats)
+        // Free tariff clamp: add-gate limit = min(server 1, free 4) = 1 → message 1/1
         let msg = subscriptionManager.familyRosterLimitReachedUserMessage()
         XCTAssertTrue(msg.contains("1/1"), msg)
+        XCTAssertEqual(subscriptionManager.effectiveFamilyDisplay(localRosterCount: 1).slotsMax, 4)
     }
 
 #if DEBUG

@@ -11,9 +11,9 @@
 App:          ai.aladdin  (ALADDIN AI)
 Team:         B3WGHSWL79  (SAUDAPAYDI)   ← НЕ 6CJVBBUGSN
 Version:      1.0.4       (= marketing / ASC iOS version, поезд уже создан в ASC)
-Build:        46          (= CFBundleVersion / upload candidate)
-PREV_BUILD:   46
-NEXT_BUILD:   47          ← подставлять ТОЛЬКО после GO на bump
+Build:        47          (= CFBundleVersion / upload candidate)
+PREV_BUILD:   47
+NEXT_BUILD:   48          ← подставлять ТОЛЬКО после GO на bump
 CURRENT_MARKETING_VERSION = 1.0.4
 Ветка:        master
 Remote:       git@github.com:sergey234/ALADDIN_FAMILY.git
@@ -24,9 +24,9 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Что | Куда смотреть | Сейчас |
 |-----|---------------|--------|
 | Version | ASC «iOS App Version» + код `MARKETING_VERSION` / `appVersion` | **1.0.4** |
-| Build | код `CFBundleVersion` / `buildNumber` | **46** |
+| Build | код `CFBundleVersion` / `buildNumber` | **47** |
 | Review | ASC · build **38** · 2.1 (demo QR) — ответ письмом + QR 14d; код UX/онбординг/trial в **40** | |
-| След. Build | только после **«GO на bump»** | **47** |
+| След. Build | только после **«GO на bump»** | **48** |
 | След. Version | ASC train **1.0.4** уже создан владельцем | дальше — только по GO |
 | Push | только после **«GO на push»** | `git push origin master` → CI Archive+Upload |
 
@@ -36,7 +36,8 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 
 | Слой | Факт |
 |------|------|
-| Последний push | Version **1.0.4** · Build **45** на origin; candidate **1.0.4 / 46** (этот релиз; **44 пропущен** по GO владельца) |
+| Последний push | Version **1.0.4** · Build **45** на origin; candidate **1.0.4 / 47** (этот релиз; **44 пропущен** по GO владельца) |
+| Build **47** содержимое | Places journal hybrid · Driving per-member + family summary · slots SSOT Free=4 |
 | Build **46** содержимое | Hybrid Phase A place/driving push mute · SE header/gutter harden · Orbit short labels (из 45) |
 | Build **45** содержимое | Orbit short labels (Variant 4) · SE header inset · Family card SE gutters · ID under tariff · green last-door dot |
 | Build **43** содержимое | Main Orbit NY fonts · atan2 rotate · «Чат семьи» · header inset · Tariffs/Driving contrast · DrivingReportsModal toolbar fix |
@@ -49,7 +50,7 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Зелёный релиз | **Archive + Export + Upload** все OK · Job green ≠ TF, если `altool` FAIL |
 | Урок подписи | Content Filter + Shield Action: UUID в pbx Release SPECIFIER (§4c) |
 | Урок Version | Upload 16 на **1.0.1** FAIL (train closed) → ASC **+ 1.0.2** → marketing bump → push |
-| След. Upload | candidate **46** на train **1.0.4**; дальше build — только **47** после GO на bump |
+| След. Upload | candidate **47** на train **1.0.4**; дальше build — только **48** после GO на bump |
 
 One-pager дня: `docs/AppStore/WAVE3_TOMORROW_TASKS_2026-10-17_RU.md`.
 Portal session: `docs/AppStore/WAVE3_PORTAL_6_TASKS_STATUS_AND_CLICKS_RU.md`.
@@ -472,8 +473,8 @@ F. TestFlight: Version 1.0.1 · Build 13
 ## 9. Актуальная пара (обновлять после каждого успешного bump)
 
 ```text
-PREV_BUILD = 46
-NEXT_BUILD = 47
+PREV_BUILD = 47
+NEXT_BUILD = 48
 CURRENT_MARKETING_VERSION = 1.0.4
 ```
 

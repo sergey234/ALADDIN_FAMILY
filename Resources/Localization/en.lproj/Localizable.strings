@@ -4618,3 +4618,16 @@
 "place_mute_settings_manage" = "Set pause";
 "place_mute_active_fmt" = "Paused until %@";
 "place_mute_inactive" = "No pause right now";
+
+"map_journal_points_caption" = "Journal points (not push notifications)";
+"map_journal_clear_today" = "Clear today";
+"map_journal_clear_confirm_title" = "Clear journal?";
+"map_journal_clear_confirm_body" = "Removes today’s place points on this phone. Push and trips stay.";
+"map_journal_cleared" = "Today’s journal cleared";
+"map_journal_repeat_fmt" = "%@ · ×%d";
+
+"driving_reports_stats_for" = "Statistics · %@";
+"driving_reports_family_summary" = "Family summary";
+"driving_reports_family_summary_hint" = "Total for everyone who has trips";
+"driving_reports_empty_other_device" = "No trips for “%@” in this period yet. They appear from their phone after sync.";
+"driving_reports_viewing_family" = "Whole family";
