@@ -16,18 +16,13 @@ struct MainOrbitDoorSpec: Identifiable {
     let action: () -> Void
 }
 
-/// Preference so parents can react to measured orbit width (SE vs Pro).
-struct MainOrbitWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 390
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
 /// Main home orbit: gold ring, family hero hub (face only), glass doors, finger rotation (A1).
 struct MainOrbitBlock: View {
     let doors: [MainOrbitDoorSpec]
     let reduceMotion: Bool
+    /// Width of the **padded** parent (screen − L/R gutters). Never self-measure:
+    /// a 390 fallback / own GeometryReader expanded ScrollView and ate SE gutters (builds 46–50).
+    let layoutWidth: CGFloat
 
     @EnvironmentObject private var localizationManager: LocalizationManager
     @State private var orbitRotationDegrees: Double = 0
@@ -38,10 +33,9 @@ struct MainOrbitBlock: View {
     @State private var lastOrbitDragAngle: Double? = nil
     @GestureState private var isDraggingOrbit = false
     /// Start unset so first paint waits for a real width (avoids 390→actual radius morph).
-    @State private var measuredWidth: CGFloat = 0
     @State private var layoutReady = false
 
-    /// Design reference (iPhone 14/15-class width). SE scales down via GeometryReader.
+    /// Design reference (iPhone 14/15-class width). SE scales down via parent `layoutWidth`.
     private static let designDoorRadius: CGFloat = 178
     private static let designHubSize: CGFloat = 254
     private static let designDoorSize: CGFloat = 76
@@ -68,11 +62,9 @@ struct MainOrbitBlock: View {
     ]
 
     var body: some View {
-        // Build 49 bug: only `.frame(maxWidth: .infinity)` + `.position(cx)` when
-        // `cx = measuredWidth/2` but measuredWidth ≠ laid-out width → orbit shifted right.
-        // Fix: lock ZStack width to measuredWidth (same value as cx), then center in parent.
-        // Never fall back to 390 — that expands ScrollView and eats Main L/R gutters.
-        let widthForLayout = measuredWidth > 1 ? measuredWidth : 320
+        // Width comes from MainScreen (padded parent). Do not GeometryReader-measure
+        // ourselves and do not fall back to 390 — that expanded ScrollView on SE.
+        let widthForLayout = max(280, layoutWidth)
         let live = Self.layoutMetrics(forWidth: widthForLayout)
         let cx = widthForLayout * 0.5
         let cy = live.blockHeight * 0.5
@@ -124,34 +116,14 @@ struct MainOrbitBlock: View {
             }
         }
         // Width MUST equal widthForLayout so `.position(x: cx)` stays centered.
+        // No extra maxWidth: .infinity propose-pass — parent already padded.
         .frame(width: widthForLayout, height: live.blockHeight, alignment: .center)
-        // Expand to padded parent; GeometryReader below measures THIS (parent) width.
-        .frame(maxWidth: .infinity)
         .opacity(layoutReady ? 1 : 0)
-        .animation(nil, value: measuredWidth)
         .animation(nil, value: live.doorRadius)
         .animation(nil, value: orbitRotationDegrees)
         .simultaneousGesture(orbitDragGesture)
-        .background(
-            GeometryReader { geo in
-                Color.clear.preference(
-                    key: MainOrbitWidthKey.self,
-                    value: geo.size.width
-                )
-            }
-        )
-        .onPreferenceChange(MainOrbitWidthKey.self) { newWidth in
-            let w = max(newWidth, 1)
-            var t = Transaction(animation: nil)
-            t.disablesAnimations = true
-            withTransaction(t) {
-                let delta = abs(measuredWidth - w)
-                measuredWidth = w
-                // Ignore sub-point noise; mark ready once we have a stable width.
-                if !layoutReady, delta < 0.5 || measuredWidth > 1 {
-                    layoutReady = true
-                }
-            }
+        .onAppear {
+            layoutReady = true
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("main_orbit_block")
@@ -330,7 +302,7 @@ struct MainOrbitBlock: View {
 
                 // Angular delta around orbit center — finger along the arc moves
                 // the ring the same way on top and bottom (raw +dx failed on lower arc).
-                let w = measuredWidth > 1 ? measuredWidth : 320
+                let w = max(280, layoutWidth)
                 let live = Self.layoutMetrics(forWidth: w)
                 let cx = Double(w * 0.5)
                 let cy = Double(live.blockHeight * 0.5)

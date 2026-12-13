@@ -162,7 +162,7 @@ def main() -> int:
             "labelChordFraction",
             "labelMaxWidth",
             "accessibilityHidden(true)",
-            "disablesAnimations",
+            "layoutWidth",
             "layoutReady",
             ".position(x: cx",
             "lastOrbitDragAngle",
@@ -208,27 +208,33 @@ def main() -> int:
         ok("01_MainScreen: SE-safe header inset + avatar size present")
     else:
         bad("01_MainScreen: missing SE-safe header horizontal inset")
-    # Gutter floors: content ≥24, header ≥28 (visible on SE; build 45 Spacing.l intent).
-    if "max(Spacing.screenPadding + 8, 28)" in doors_txt:
-        ok("01_MainScreen: header gutter ≥28")
+    # Gutter floors visible on SE (32/36). Never regress to ≤390→16 or 20/24 floors that photographed as flush.
+    if "max(Spacing.screenPadding + 8, 36)" in doors_txt:
+        ok("01_MainScreen: header gutter ≥36")
     else:
-        bad("01_MainScreen: header gutter missing max(screenPadding+8, 28)")
-    if "max(Spacing.screenPadding, 24)" in doors_txt:
-        ok("01_MainScreen: content gutter ≥24")
+        bad("01_MainScreen: header gutter missing max(screenPadding+8, 36)")
+    if "max(Spacing.screenPadding, 32)" in doors_txt:
+        ok("01_MainScreen: content gutter ≥32")
     else:
-        bad("01_MainScreen: content gutter missing max(screenPadding, 24)")
+        bad("01_MainScreen: content gutter missing max(screenPadding, 32)")
     if "if w <= 390 { return Spacing.m }" in doors_txt:
         bad("01_MainScreen: regressive ≤390→16pt gutter still present")
     else:
         ok("01_MainScreen: no ≤390→16pt gutter regression")
-    # Orbit: lock frame to measuredWidth (centers .position), never fall back to 390.
+    if "mainOrbitLayoutWidth" in doors_txt and "layoutWidth: mainOrbitLayoutWidth" in doors_txt:
+        ok("01_MainScreen: orbit width passed from parent (not self-measured)")
+    else:
+        bad("01_MainScreen: missing mainOrbitLayoutWidth pass-in")
+    # Orbit: parent layoutWidth, never 390 fallback, frame locked to widthForLayout.
     orbit_txt = (ROOT / "Shared/Components/MainOrbitBlock.swift").read_text(encoding="utf-8")
-    if "measuredWidth > 1 ? measuredWidth : 390" in orbit_txt:
-        bad("MainOrbitBlock: fallback measuredWidth→390 (eats Main gutters on SE)")
+    if "measuredWidth > 1 ? measuredWidth : 390" in orbit_txt or "defaultValue: CGFloat = 390" in orbit_txt:
+        bad("MainOrbitBlock: 390 fallback still present (eats Main gutters on SE)")
+    elif "let layoutWidth: CGFloat" not in orbit_txt:
+        bad("MainOrbitBlock: missing layoutWidth parameter")
     elif ".frame(width: widthForLayout" not in orbit_txt:
         bad("MainOrbitBlock: missing .frame(width: widthForLayout) — orbit shifts if only maxWidth infinity")
     else:
-        ok("MainOrbitBlock: width locked to measuredWidth (no 390 fallback)")
+        ok("MainOrbitBlock: parent layoutWidth + locked frame (no 390 fallback)")
     if "onHubTap:" in doors.read_text(encoding="utf-8"):
         bad("01_MainScreen still passes onHubTap")
     else:

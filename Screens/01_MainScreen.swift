@@ -452,7 +452,8 @@ struct MainScreen: View {
                 } else {
                     MainOrbitBlock(
                         doors: mainOrbitDoorSpecs,
-                        reduceMotion: reduceMotion
+                        reduceMotion: reduceMotion,
+                        layoutWidth: mainOrbitLayoutWidth
                     )
                     .environmentObject(localizationManager)
 
@@ -838,15 +839,21 @@ struct MainScreen: View {
     }
 
     /// Home content L/R gutters (orbit, Start CTA, Family card).
-    /// Build 45 used `Spacing.l` (24) on ≥375; floor 24 so SE never looks edge-flush.
-    /// (Orbit must NOT force width 390 — that used to expand ScrollView and eat these gutters.)
+    /// Wide-sim canon (2026-12-13): air around header / Start / Family — not edge-flush.
+    /// Builds 46–50: 16/20/24 looked like 0 on SE because orbit self-width ate padding.
+    /// Floor 32 is actually visible on 375pt; orbit width is parent-computed (`mainOrbitLayoutWidth`).
     private var mainHomeContentHorizontalPadding: CGFloat {
-        max(Spacing.screenPadding, 24)
+        max(Spacing.screenPadding, 32)
     }
 
-    /// Header logo / profile disks — extra inset beyond content (stroke + glow).
+    /// Header logo / profile disks — extra inset for gold stroke + glow vs SE bezel.
     private var mainHeaderHorizontalPadding: CGFloat {
-        max(Spacing.screenPadding + 8, 28)
+        max(Spacing.screenPadding + 8, 36)
+    }
+
+    /// Padded content width for the orbit. Orbit must not measure/propose width itself.
+    private var mainOrbitLayoutWidth: CGFloat {
+        max(280, UIScreen.main.bounds.width - (mainHomeContentHorizontalPadding * 2))
     }
 
     private var mainHeaderAvatarSize: CGFloat {
