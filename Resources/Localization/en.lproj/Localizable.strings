@@ -4596,3 +4596,25 @@
 "companion_usage_msg_limit_body" = "Get any paid subscription for unlimited heroes.";
 "companion_error_usage_limit" = "Free hero messages are used up! Get any paid subscription for unlimited heroes.";
 "antifake_premium_required_body" = "On a paid plan";
+
+"place_mute_title" = "Pause notifications";
+"place_mute_this" = "This place";
+"place_mute_all" = "All places";
+"place_mute_driving" = "Trips";
+"place_mute_1h" = "For 1 hour";
+"place_mute_today" = "Until end of day";
+"place_mute_2d" = "For 2 days";
+"place_mute_week" = "For a week";
+"place_mute_month" = "For a month";
+"place_mute_custom" = "Custom date";
+"place_mute_clear" = "Notify again";
+"place_mute_until_fmt" = "Paused until %@";
+"place_mute_swipe" = "Pause";
+"place_mute_settings_title" = "Places and trips";
+"place_mute_settings_places" = "Place alerts";
+"place_mute_settings_places_sub" = "Pause arrival and leave banners";
+"place_mute_settings_driving" = "Trip alerts";
+"place_mute_settings_driving_sub" = "Pause trip-ended banners";
+"place_mute_settings_manage" = "Set pause";
+"place_mute_active_fmt" = "Paused until %@";
+"place_mute_inactive" = "No pause right now";

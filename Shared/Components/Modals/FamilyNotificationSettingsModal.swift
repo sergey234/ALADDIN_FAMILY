@@ -19,6 +19,9 @@ struct FamilyNotificationSettingsModal: View {
     @State private var quietHoursEnd: String = "08:00"
     @State private var messageTemplates: [String: String] = [:]
     @State private var topicPriorities: [String: Int] = ["security": 1, "activity": 2, "rewards": 3]
+    @State private var showPlaceMuteSheet = false
+    @State private var placeMuteInitialScope: PlaceNotifyMuteScope = .allPlaces
+    @State private var muteStatusTick = 0
     
     var body: some View {
         NavigationView {
@@ -30,6 +33,8 @@ struct FamilyNotificationSettingsModal: View {
                     VStack(spacing: Spacing.l) {
                         // Channels
                         channelsSection
+
+                        placeAndDrivingMuteSection
                         
                         // Frequency
                         frequencySection
@@ -62,6 +67,91 @@ struct FamilyNotificationSettingsModal: View {
         .onAppear {
             loadSettings()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .placeNotifyMuteDidChange)) { _ in
+            muteStatusTick &+= 1
+        }
+        .sheet(isPresented: $showPlaceMuteSheet) {
+            PlaceNotifyMuteSheet(initialScope: placeMuteInitialScope)
+                .environmentObject(localizationManager)
+        }
+    }
+
+    private var placeAndDrivingMuteSection: some View {
+        let _ = muteStatusTick
+        return VStack(alignment: .leading, spacing: Spacing.m) {
+            Text(localizationManager.localized("place_mute_settings_title"))
+                .font(.title3)
+                .foregroundColor(.textPrimary)
+
+            Button {
+                HapticFeedback.selection()
+                placeMuteInitialScope = .allPlaces
+                showPlaceMuteSheet = true
+            } label: {
+                muteManageRow(
+                    title: localizationManager.localized("place_mute_settings_places"),
+                    detail: PlaceNotifyMuteStore.activeUntil(scope: .allPlaces).map {
+                        String(
+                            format: localizationManager.localized("place_mute_active_fmt"),
+                            Self.muteShortDate($0)
+                        )
+                    } ?? localizationManager.localized("place_mute_settings_places_sub")
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                HapticFeedback.selection()
+                placeMuteInitialScope = .driving
+                showPlaceMuteSheet = true
+            } label: {
+                muteManageRow(
+                    title: localizationManager.localized("place_mute_settings_driving"),
+                    detail: PlaceNotifyMuteStore.activeUntil(scope: .driving).map {
+                        String(
+                            format: localizationManager.localized("place_mute_active_fmt"),
+                            Self.muteShortDate($0)
+                        )
+                    } ?? localizationManager.localized("place_mute_settings_driving_sub")
+                )
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(Spacing.m)
+        .background(
+            RoundedRectangle(cornerRadius: CornerRadius.large)
+                .fill(Color.backgroundMedium.opacity(0.3))
+        )
+    }
+
+    private func muteManageRow(title: String, detail: String) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundColor(.textPrimary)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundColor(.textSecondary)
+            }
+            Spacer()
+            Text(localizationManager.localized("place_mute_settings_manage"))
+                .font(.caption.weight(.semibold))
+                .foregroundColor(.secondaryGold)
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color.white.opacity(0.06))
+        )
+    }
+
+    private static func muteShortDate(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = .current
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return f.string(from: date)
     }
     
     // MARK: - Sections

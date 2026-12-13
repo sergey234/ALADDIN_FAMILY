@@ -197,13 +197,15 @@ def main() -> int:
             'titleKey: "main_orbit_door_ai_chat"',
             'titleKey: "main_orbit_door_ai_friends"',
             "AladdinFamilyType.title3",
-            "Spacing.screenPadding",
+            "mainHeaderHorizontalPadding",
+            "mainHomeContentHorizontalPadding",
+            "layoutPriority(2)",
         ],
         "01_MainScreen door art / short keys",
     )
     doors_txt = doors.read_text(encoding="utf-8")
-    if "max(Spacing.screenPadding + 8, 24)" in doors_txt or "padding(.horizontal, 28)" in doors_txt:
-        ok("01_MainScreen: header horizontal inset present")
+    if "mainHeaderHorizontalPadding" in doors_txt and "mainHeaderAvatarSize" in doors_txt:
+        ok("01_MainScreen: SE-safe header inset + avatar size present")
     else:
         bad("01_MainScreen: missing SE-safe header horizontal inset")
     if "onHubTap:" in doors.read_text(encoding="utf-8"):

@@ -38,6 +38,9 @@ struct NotificationSettingsScreen: View {
     
     // doNotDisturbUntil сохраняется через UserDefaults как timestamp
     @State private var doNotDisturbUntil: Date? = nil
+    @State private var showPlaceMuteSheet = false
+    @State private var placeMuteInitialScope: PlaceNotifyMuteScope = .allPlaces
+    @State private var muteStatusTick = 0
     
     private func setDoNotDisturbUntil(_ date: Date?) {
         doNotDisturbUntil = date
@@ -96,6 +99,9 @@ struct NotificationSettingsScreen: View {
 
                         // Notification Types
                         notificationTypesSection
+
+                        // Phase A — places / driving pause (history still written)
+                        placeAndDrivingMuteSection
                         
                         // Sound & Badge
                         soundAndBadgeSection
@@ -170,6 +176,116 @@ struct NotificationSettingsScreen: View {
             // Финальное сохранение при закрытии
             syncToNotificationManager()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .placeNotifyMuteDidChange)) { _ in
+            muteStatusTick &+= 1
+        }
+        .sheet(isPresented: $showPlaceMuteSheet) {
+            PlaceNotifyMuteSheet(initialScope: placeMuteInitialScope)
+                .environmentObject(localizationManager)
+        }
+    }
+
+    // MARK: - Places / driving mute (Phase A)
+
+    private var placeAndDrivingMuteSection: some View {
+        let _ = muteStatusTick
+        return VStack(alignment: .leading, spacing: 16) {
+            Text(localizationManager.localized("place_mute_settings_title"))
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+
+            VStack(spacing: 12) {
+                muteStatusRow(
+                    title: localizationManager.localized("place_mute_settings_places"),
+                    subtitle: placesMuteSubtitle,
+                    icon: "mappin.and.ellipse"
+                ) {
+                    placeMuteInitialScope = .allPlaces
+                    showPlaceMuteSheet = true
+                }
+
+                muteStatusRow(
+                    title: localizationManager.localized("place_mute_settings_driving"),
+                    subtitle: drivingMuteSubtitle,
+                    icon: "car.fill"
+                ) {
+                    placeMuteInitialScope = .driving
+                    showPlaceMuteSheet = true
+                }
+            }
+        }
+        .padding(20)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.white.opacity(0.1))
+        )
+    }
+
+    private var placesMuteSubtitle: String {
+        if let until = PlaceNotifyMuteStore.activeUntil(scope: .allPlaces) {
+            return String(
+                format: localizationManager.localized("place_mute_active_fmt"),
+                Self.muteShortDate(until)
+            )
+        }
+        return localizationManager.localized("place_mute_settings_places_sub")
+    }
+
+    private var drivingMuteSubtitle: String {
+        if let until = PlaceNotifyMuteStore.activeUntil(scope: .driving) {
+            return String(
+                format: localizationManager.localized("place_mute_active_fmt"),
+                Self.muteShortDate(until)
+            )
+        }
+        return localizationManager.localized("place_mute_settings_driving_sub")
+    }
+
+    private func muteStatusRow(
+        title: String,
+        subtitle: String,
+        icon: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            HapticFeedback.selection()
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 20))
+                    .foregroundColor(.secondaryGold)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundColor(.white)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.7))
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Text(localizationManager.localized("place_mute_settings_manage"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.secondaryGold)
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.white.opacity(0.06))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private static func muteShortDate(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = .current
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        return f.string(from: date)
     }
     
     // MARK: - Notification Types Section

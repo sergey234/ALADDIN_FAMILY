@@ -213,11 +213,15 @@ enum GeofenceEventStore {
             }
         }
 
+        // Phase A: user pause (this place / all places) — still record event; skip banners + parent push.
+        let placePushMuted = PlaceNotifyMuteStore.isPlacePushMuted(regionId: regionIdentifier)
+
         // Q10/Q12: throttle local banner separately (was spam on fence jitter). Soft/API keep own keys.
-        if GeofenceFamilyBridge.shouldLocalBanner(
+        if !placePushMuted,
+           GeofenceFamilyBridge.shouldLocalBanner(
             regionId: regionIdentifier,
             isArrival: isArrival
-        ) {
+           ) {
             let person = GeofenceFamilyBridge.personDisplayName(localization: localization)
             let body: String = {
                 // Place templates: person + place. Home/school arrival: person only.
@@ -244,6 +248,8 @@ enum GeofenceEventStore {
                     "type": typeKey,
                     "event_id": correlation,
                     "correlation_id": correlation,
+                    "region_id": regionIdentifier,
+                    "place_name": name,
                     "deepLink": "aladdin://family/location",
                     "priority": "high",
                     "display_name": person
@@ -253,20 +259,22 @@ enum GeofenceEventStore {
         }
 
         // Soft chat (throttled) + dedicated parent APNs path (L4 — needs server deploy GO).
-        Task { @MainActor in
-            GeofenceFamilyBridge.softNotifyFamilyIfNeeded(
-                placeName: name,
-                isArrival: isArrival,
-                regionId: regionIdentifier,
-                localization: localization
-            )
-            GeofenceFamilyBridge.notifyParentsViaAPIIfNeeded(
-                placeName: name,
-                isArrival: isArrival,
-                regionId: regionIdentifier,
-                eventType: typeKey,
-                localization: localization
-            )
+        if !placePushMuted {
+            Task { @MainActor in
+                GeofenceFamilyBridge.softNotifyFamilyIfNeeded(
+                    placeName: name,
+                    isArrival: isArrival,
+                    regionId: regionIdentifier,
+                    localization: localization
+                )
+                GeofenceFamilyBridge.notifyParentsViaAPIIfNeeded(
+                    placeName: name,
+                    isArrival: isArrival,
+                    regionId: regionIdentifier,
+                    eventType: typeKey,
+                    localization: localization
+                )
+            }
         }
 
         NotificationCenter.default.post(name: .geofenceDayEventsDidChange, object: nil)

@@ -17,8 +17,17 @@ struct NotificationsScreen: View {
     @State private var inboxChrome: InboxChromeFilter = .all
     /// QA-03 A: tap → full text sheet.
     @State private var detailNotification: NotificationsViewModel.AppNotification?
+    /// Phase A: swipe → pause place / driving banners.
+    @State private var muteSheetPayload: PlaceMuteSheetPayload?
     /// When presented as map envelope sheet — close sheet (stay on map). Nil = root stack goBack.
     var onClose: (() -> Void)? = nil
+
+    private struct PlaceMuteSheetPayload: Identifiable {
+        let id = UUID()
+        let scope: PlaceNotifyMuteScope
+        let placeId: String?
+        let placeName: String?
+    }
 
     private enum InboxChromeFilter: String, CaseIterable, Identifiable {
         case all, notifications, offers
@@ -109,6 +118,14 @@ struct NotificationsScreen: View {
                     }
                 }
             }
+        }
+        .sheet(item: $muteSheetPayload) { payload in
+            PlaceNotifyMuteSheet(
+                initialScope: payload.scope,
+                placeId: payload.placeId,
+                placeName: payload.placeName
+            )
+            .environmentObject(localizationManager)
         }
         .task {
             // Подключаем callback для push-уведомлений
@@ -487,7 +504,8 @@ struct NotificationsScreen: View {
                 .accessibilityIdentifier("notifications_inbox_empty")
             }
             
-            LazyVStack(spacing: 8) {
+            // List (not LazyVStack) so swipeActions work for place/trip mute.
+            List {
                 ForEach(viewModel.filteredNotifications(for: selectedFilter)) { appNotification in
                     NotificationCard(
                         notification: appNotification.toNotification(localizationManager: localizationManager),
@@ -498,8 +516,29 @@ struct NotificationsScreen: View {
                         }
                     )
                     .environmentObject(localizationManager)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        if let payload = mutePayload(for: appNotification) {
+                            Button {
+                                HapticFeedback.selection()
+                                muteSheetPayload = payload
+                            } label: {
+                                Label(
+                                    localizationManager.localized("place_mute_swipe"),
+                                    systemImage: "bell.slash.fill"
+                                )
+                            }
+                            .tint(Color.secondaryGold)
+                        }
+                    }
                 }
             }
+            .listStyle(.plain)
+            .scrollDisabled(true)
+            .frame(minHeight: CGFloat(max(viewModel.filteredNotifications(for: selectedFilter).count, 1)) * 96)
+            .background(Color.clear)
         }
         .padding(16)
         .stormGlassCard(cornerRadius: CornerRadius.large)
@@ -584,6 +623,24 @@ struct NotificationsScreen: View {
     }
 #endif
     
+    // MARK: - Place / trip mute (Phase A)
+
+    private func mutePayload(for notification: NotificationsViewModel.AppNotification) -> PlaceMuteSheetPayload? {
+        let type = notification.rawType.lowercased()
+        if type == "family_trip_ended" {
+            return PlaceMuteSheetPayload(scope: .driving, placeId: nil, placeName: nil)
+        }
+        guard type.hasPrefix("geofence_") else { return nil }
+        let regionId = notification.metadata["region_id"]
+            ?? PlaceNotifyMuteStore.parseRegionId(fromEventId: notification.metadata["event_id"])
+            ?? PlaceNotifyMuteStore.parseRegionId(fromEventId: notification.correlationId)
+        let placeName = notification.metadata["place_name"]
+        if let regionId, !regionId.isEmpty {
+            return PlaceMuteSheetPayload(scope: .onePlace, placeId: regionId, placeName: placeName)
+        }
+        return PlaceMuteSheetPayload(scope: .allPlaces, placeId: nil, placeName: placeName)
+    }
+
     // MARK: - Notification Navigation
     
     /**

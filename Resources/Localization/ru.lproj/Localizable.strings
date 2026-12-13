@@ -4485,3 +4485,25 @@
 "companion_usage_msg_limit_body" = "Оформите любую платную подписку на их безлимит.";
 "companion_error_usage_limit" = "Бесплатные сообщения закончились для героев! Оформите любую платную подписку на их безлимит.";
 "antifake_premium_required_body" = "На платном тарифе";
+
+"place_mute_title" = "Пауза уведомлений";
+"place_mute_this" = "Это место";
+"place_mute_all" = "Все места";
+"place_mute_driving" = "Поездки";
+"place_mute_1h" = "На 1 час";
+"place_mute_today" = "До конца дня";
+"place_mute_2d" = "На 2 дня";
+"place_mute_week" = "На неделю";
+"place_mute_month" = "На месяц";
+"place_mute_custom" = "Своя дата";
+"place_mute_clear" = "Снова уведомлять";
+"place_mute_until_fmt" = "Пауза до %@";
+"place_mute_swipe" = "Пауза";
+"place_mute_settings_title" = "Места и поездки";
+"place_mute_settings_places" = "Уведомления о местах";
+"place_mute_settings_places_sub" = "Пауза баннеров прихода и ухода";
+"place_mute_settings_driving" = "Уведомления о поездках";
+"place_mute_settings_driving_sub" = "Пауза баннеров о конце поездки";
+"place_mute_settings_manage" = "Настроить паузу";
+"place_mute_active_fmt" = "Пауза до %@";
+"place_mute_inactive" = "Сейчас без паузы";

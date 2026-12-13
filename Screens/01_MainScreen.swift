@@ -66,59 +66,62 @@ struct MainScreen: View {
             VStack(spacing: 0) {
                 // ✅ УДАЛЕНО: Декораторы времени и заряда/сети - они больше не нужны
                 // Заголовок - логотип слева, профиль справа
-                HStack {
-                    // Логотип и контент - ЛЕВЫЙ УГОЛ
-                    HStack(spacing: 10) {
-                        // Q1: слева всегда логотип приложения (не аватар профиля).
-                        Group {
-                            if UIImage(named: "app_icon") != nil || UIImage(named: "AppIcon") != nil {
-                                Image("app_icon")
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                                    .frame(width: 44, height: 44)
-                                    .clipShape(Circle())
-                                    .overlay(
-                                        Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 2.5)
-                                    )
-                            } else {
-                                Circle()
-                                    .fill(Color.secondaryGold.opacity(0.2))
-                                    .frame(width: 44, height: 44)
-                                    .overlay(
-                                        Text("🦄")
-                                            .font(.system(size: 22))
-                                    )
-                                    .overlay(
-                                        Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 2.5)
-                                    )
-                            }
+                // SE bug: wide NY title + 2×44 circles overflowed HStack → both disks clipped.
+                HStack(spacing: 8) {
+                    // Q1: слева всегда логотип приложения (не аватар профиля).
+                    Group {
+                        if UIImage(named: "app_icon") != nil || UIImage(named: "AppIcon") != nil {
+                            Image("app_icon")
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(width: mainHeaderAvatarSize, height: mainHeaderAvatarSize)
+                                .clipShape(Circle())
+                                .overlay(
+                                    Circle()
+                                        .stroke(Color.secondaryGold, lineWidth: 2)
+                                )
+                        } else {
+                            Circle()
+                                .fill(Color.secondaryGold.opacity(0.2))
+                                .frame(width: mainHeaderAvatarSize, height: mainHeaderAvatarSize)
+                                .overlay(
+                                    Text("🦄")
+                                        .font(.system(size: mainHeaderAvatarSize * 0.5))
+                                )
+                                .overlay(
+                                    Circle()
+                                        .stroke(Color.secondaryGold, lineWidth: 2)
+                                )
                         }
-                        // Soft glow inside layout box — large radius was clipped on SE bezels.
-                        .shadow(color: Color.secondaryGold.opacity(0.45), radius: 4, y: 1)
-                        .accessibilityLabel("Логотип ALADDIN")
-                        
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(localizationManager.localized("main_aladdin_title"))
-                                .font(AladdinFamilyType.title3(weight: .bold))
-                                .foregroundColor(.secondaryGold)
-                                .shadow(color: Color.secondaryGold.opacity(0.5), radius: 8)
-                                .dynamicTypeSize(.medium ... .large)
-                                .accessibilityLabel("Название приложения ALADDIN")
-                            
-                            Text(localizationManager.localized("main_ai_protection"))
-                                .font(AladdinFamilyType.caption(weight: .medium))
-                                .foregroundColor(.white.opacity(0.7))
-                                .dynamicTypeSize(.small ... .medium)
-                                .accessibilityLabel("Описание: AI Защита семьи")
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel("ALADDIN - AI Защита семьи")
                     }
-                    
-                    Spacer()
-                    
+                    .shadow(color: Color.secondaryGold.opacity(0.35), radius: 3, y: 1)
+                    .layoutPriority(2)
+                    .accessibilityLabel("Логотип ALADDIN")
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(localizationManager.localized("main_aladdin_title"))
+                            .font(AladdinFamilyType.title3(weight: .bold))
+                            .foregroundColor(.secondaryGold)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .allowsTightening(true)
+                            .shadow(color: Color.secondaryGold.opacity(0.35), radius: 4)
+                            .dynamicTypeSize(.medium ... .large)
+                            .accessibilityLabel("Название приложения ALADDIN")
+
+                        Text(localizationManager.localized("main_ai_protection"))
+                            .font(AladdinFamilyType.caption(weight: .medium))
+                            .foregroundColor(.white.opacity(0.7))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .dynamicTypeSize(.small ... .medium)
+                            .accessibilityLabel("Описание: AI Защита семьи")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(0)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("ALADDIN - AI Защита семьи")
+
                     // Кнопка профиля - ПРАВЫЙ УГОЛ (через NavigationManager)
                     Button(action: {
                         HapticFeedback.impact(.light)
@@ -127,35 +130,36 @@ struct MainScreen: View {
                         ZStack {
                             Circle()
                                 .fill(Color.secondaryGold)
-                                .frame(width: 44, height: 44)
-                            
+                                .frame(width: mainHeaderAvatarSize, height: mainHeaderAvatarSize)
+
                             if let profileImage = profileImage {
                                 Image(uiImage: profileImage)
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
-                                    .frame(width: 44, height: 44)
+                                    .frame(width: mainHeaderAvatarSize, height: mainHeaderAvatarSize)
                                     .clipShape(Circle())
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 2.5)
+                                            .stroke(Color.secondaryGold, lineWidth: 2)
                                     )
                             } else {
-                                AliveGlyph(id: .profile, size: 28) {
+                                AliveGlyph(id: .profile, size: mainHeaderAvatarSize * 0.64) {
                                     Text("👤")
-                                        .font(.system(size: 18, weight: .bold))
+                                        .font(.system(size: mainHeaderAvatarSize * 0.4, weight: .bold))
                                         .foregroundColor(.white)
                                 }
                             }
                         }
-                        .shadow(color: Color.secondaryGold.opacity(0.35), radius: 4, y: 1)
+                        .shadow(color: Color.secondaryGold.opacity(0.3), radius: 3, y: 1)
                     }
+                    .layoutPriority(2)
                     .accessibilityIdentifier("main_nav_profile")
                     .accessibilityLabel("Открыть профиль")
                     .accessibilityHint("Нажмите для перехода в профиль пользователя")
                 }
-                // SE: keep logo/avatar disks fully on-screen (stroke + soft glow).
-                // Use screenPadding + extra — not less than 20 on narrow phones.
-                .padding(.horizontal, max(Spacing.screenPadding + 8, 24))
+                .frame(maxWidth: .infinity)
+                // Visible gutters on SE — disks must stay fully on-screen.
+                .padding(.horizontal, mainHeaderHorizontalPadding)
                 .padding(.bottom, 20)
                 
                 homeContent
@@ -456,10 +460,9 @@ struct MainScreen: View {
                         navigationManager.navigateToSimpleHome()
                     }
                     .environmentObject(localizationManager)
-                    .padding(.horizontal, Spacing.s)
                 }
 
-                        // FAMILY статус - большая карточка
+                        // FAMILY статус - большая карточка (side gutters via parent padding)
                         VStack(spacing: 12) {
                             // Заголовок с капсулой статуса
                             HStack(alignment: .top) {
@@ -766,14 +769,15 @@ struct MainScreen: View {
                                         .stroke(Color.secondaryGold.opacity(0.78), lineWidth: 2)
                                 )
                         )
-                        .shadow(color: currentTariffColor.opacity(0.35), radius: 10, x: 0, y: 4)
+                        // Tight shadow so gold stroke doesn't look edge-flush on SE.
+                        .shadow(color: currentTariffColor.opacity(0.28), radius: 6, x: 0, y: 3)
                         // Тот же epoch, что у строки тарифа: на девайсе SwiftUI иначе не пересобирает градиент/тень по `currentTariffColor`.
                         .id("family_tariff_card_\(subscriptionManager.subscriptionDisplayEpoch)_\(tariffRowViewIdentity)")
                         .accessibilityIdentifier("main_family_status_card")
                         
 
             }
-            // SE: small side gutters (not edge-to-edge); wider phones keep Spacing.l.
+            // Minimal but visible L/R gutters (Family card + Start CTA + orbit). SE must not go edge-to-edge.
             .padding(.horizontal, mainHomeContentHorizontalPadding)
             .padding(.top, Spacing.m)
             .padding(.bottom, Spacing.xl)
@@ -833,9 +837,20 @@ struct MainScreen: View {
         return glyph
     }
 
-    /// SE (<375): small side gutters so Family card is not edge-to-edge; Pro+ keeps Spacing.l.
+    /// Header / home side gutters — always visible on SE (375) and classic SE (320).
+    /// Was `<375 ? 12 : 24` → SE 2/3 (375) looked almost edge-to-edge next to Start CTA.
     private var mainHomeContentHorizontalPadding: CGFloat {
-        UIScreen.main.bounds.width < 375 ? Spacing.s : Spacing.l
+        let w = UIScreen.main.bounds.width
+        if w <= 390 { return Spacing.m } // 16pt — minimal, readable on SE
+        return Spacing.l // 24pt on Plus/Max
+    }
+
+    private var mainHeaderHorizontalPadding: CGFloat {
+        mainHomeContentHorizontalPadding
+    }
+
+    private var mainHeaderAvatarSize: CGFloat {
+        UIScreen.main.bounds.width <= 390 ? 40 : 44
     }
 
     private func orbitLastDoorBadge(for doorId: String) -> String? {

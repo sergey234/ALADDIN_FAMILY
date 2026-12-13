@@ -222,23 +222,27 @@ enum FamilyDrivingTripLedger {
             "TRIP_TIMING push_at=\(ISO8601DateFormatter().string(from: Date())) " +
             "title=\(title) trip=\(report.id) end=\(ISO8601DateFormatter().string(from: report.endTime))"
         )
-        NotificationManager.shared.sendLocalNotification(
-            title: title,
-            body: body,
-            category: .family,
-            userInfo: [
-                "type": "family_trip_ended",
-                "member_id": report.userId,
-                "display_name": displayName,
-                "trip_id": report.id,
-                "deepLink": deepLink
-            ],
-            delay: 0.2,
-            sound: tripSound,
-            identifier: "family_trip_ended_\(report.id)",
-            attachmentFileURL: avatarURL,
-            timeSensitive: true
-        )
+        if PlaceNotifyMuteStore.isDrivingPushMuted() {
+            print("TRIP_PUSH muted by PlaceNotifyMuteStore trip=\(report.id)")
+        } else {
+            NotificationManager.shared.sendLocalNotification(
+                title: title,
+                body: body,
+                category: .family,
+                userInfo: [
+                    "type": "family_trip_ended",
+                    "member_id": report.userId,
+                    "display_name": displayName,
+                    "trip_id": report.id,
+                    "deepLink": deepLink
+                ],
+                delay: 0.2,
+                sound: tripSound,
+                identifier: "family_trip_ended_\(report.id)",
+                attachmentFileURL: avatarURL,
+                timeSensitive: true
+            )
+        }
         FamilyPushDeepLink.enqueue(
             memberId: report.userId,
             displayName: displayName,
