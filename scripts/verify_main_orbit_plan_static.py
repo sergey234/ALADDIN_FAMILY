@@ -208,19 +208,27 @@ def main() -> int:
         ok("01_MainScreen: SE-safe header inset + avatar size present")
     else:
         bad("01_MainScreen: missing SE-safe header horizontal inset")
-    # Build 46 regression guard: header must stay ≥24 (build 45 canon), content ≥20.
-    if "max(Spacing.screenPadding + 8, 24)" in doors_txt:
-        ok("01_MainScreen: header gutter ≥24 (build 45 canon)")
+    # Gutter floors: content ≥24, header ≥28 (visible on SE; build 45 Spacing.l intent).
+    if "max(Spacing.screenPadding + 8, 28)" in doors_txt:
+        ok("01_MainScreen: header gutter ≥28")
     else:
-        bad("01_MainScreen: header gutter missing max(screenPadding+8, 24)")
-    if "max(Spacing.screenPadding, 20)" in doors_txt:
-        ok("01_MainScreen: content gutter ≥20")
+        bad("01_MainScreen: header gutter missing max(screenPadding+8, 28)")
+    if "max(Spacing.screenPadding, 24)" in doors_txt:
+        ok("01_MainScreen: content gutter ≥24")
     else:
-        bad("01_MainScreen: content gutter missing max(screenPadding, 20)")
+        bad("01_MainScreen: content gutter missing max(screenPadding, 24)")
     if "if w <= 390 { return Spacing.m }" in doors_txt:
         bad("01_MainScreen: regressive ≤390→16pt gutter still present")
     else:
         ok("01_MainScreen: no ≤390→16pt gutter regression")
+    # Orbit must not force design width 390 — expands ScrollView and eats L/R gutters.
+    orbit_txt = (ROOT / "Shared/Components/MainOrbitBlock.swift").read_text(encoding="utf-8")
+    if ".frame(width: widthForLayout" in orbit_txt:
+        bad("MainOrbitBlock: .frame(width: widthForLayout) expands past parent gutters")
+    elif "measuredWidth > 1 ? measuredWidth : 390" in orbit_txt:
+        bad("MainOrbitBlock: fallback measuredWidth→390 (eats Main gutters on SE)")
+    else:
+        ok("MainOrbitBlock: no forced 390 width (parent-measured)")
     if "onHubTap:" in doors.read_text(encoding="utf-8"):
         bad("01_MainScreen still passes onHubTap")
     else:

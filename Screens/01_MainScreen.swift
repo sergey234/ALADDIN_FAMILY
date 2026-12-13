@@ -838,16 +838,15 @@ struct MainScreen: View {
     }
 
     /// Home content L/R gutters (orbit, Start CTA, Family card).
-    /// Build 46 regression: `≤390 → Spacing.m (16)` looked edge-to-edge on device.
-    /// Restore build-45 intent: adaptive screenPadding, never below 20.
+    /// Build 45 used `Spacing.l` (24) on ≥375; floor 24 so SE never looks edge-flush.
+    /// (Orbit must NOT force width 390 — that used to expand ScrollView and eat these gutters.)
     private var mainHomeContentHorizontalPadding: CGFloat {
-        max(Spacing.screenPadding, 20)
+        max(Spacing.screenPadding, 24)
     }
 
-    /// Header logo / profile disks — need extra inset (stroke + glow).
-    /// Build 45 canon: `max(screenPadding + 8, 24)` so corners never kiss the bezel.
+    /// Header logo / profile disks — extra inset beyond content (stroke + glow).
     private var mainHeaderHorizontalPadding: CGFloat {
-        max(Spacing.screenPadding + 8, 24)
+        max(Spacing.screenPadding + 8, 28)
     }
 
     private var mainHeaderAvatarSize: CGFloat {

@@ -68,10 +68,11 @@ struct MainOrbitBlock: View {
     ]
 
     var body: some View {
-        // Width from preference only (no GeometryReader layout root).
+        // Measure PARENT width first. Never `.frame(width: 390)` — that expanded the
+        // home ScrollView past the screen and ate MainScreen L/R gutters on SE/≤390.
         // Doors use `.position` on the circle center; pulse off until layoutReady so
         // `decorativePulse`’s `.animation` cannot morph offsets between width samples.
-        let widthForLayout = measuredWidth > 1 ? measuredWidth : 390
+        let widthForLayout = measuredWidth > 1 ? measuredWidth : 320
         let live = Self.layoutMetrics(forWidth: widthForLayout)
         let cx = widthForLayout * 0.5
         let cy = live.blockHeight * 0.5
@@ -122,8 +123,8 @@ struct MainOrbitBlock: View {
                 .position(x: cx + offset.width, y: cy + offset.height)
             }
         }
-        .frame(width: widthForLayout, height: live.blockHeight, alignment: .center)
-        .frame(maxWidth: .infinity)
+        // Height only — width must follow the padded parent (Start + Family gutters).
+        .frame(maxWidth: .infinity, minHeight: live.blockHeight, maxHeight: live.blockHeight, alignment: .center)
         .opacity(layoutReady ? 1 : 0)
         .animation(nil, value: measuredWidth)
         .animation(nil, value: live.doorRadius)
@@ -327,7 +328,7 @@ struct MainOrbitBlock: View {
 
                 // Angular delta around orbit center — finger along the arc moves
                 // the ring the same way on top and bottom (raw +dx failed on lower arc).
-                let w = measuredWidth > 1 ? measuredWidth : 390
+                let w = measuredWidth > 1 ? measuredWidth : 320
                 let live = Self.layoutMetrics(forWidth: w)
                 let cx = Double(w * 0.5)
                 let cy = Double(live.blockHeight * 0.5)
