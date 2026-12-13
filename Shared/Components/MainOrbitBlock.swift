@@ -68,10 +68,10 @@ struct MainOrbitBlock: View {
     ]
 
     var body: some View {
-        // Measure PARENT width first. Never `.frame(width: 390)` — that expanded the
-        // home ScrollView past the screen and ate MainScreen L/R gutters on SE/≤390.
-        // Doors use `.position` on the circle center; pulse off until layoutReady so
-        // `decorativePulse`’s `.animation` cannot morph offsets between width samples.
+        // Build 49 bug: only `.frame(maxWidth: .infinity)` + `.position(cx)` when
+        // `cx = measuredWidth/2` but measuredWidth ≠ laid-out width → orbit shifted right.
+        // Fix: lock ZStack width to measuredWidth (same value as cx), then center in parent.
+        // Never fall back to 390 — that expands ScrollView and eats Main L/R gutters.
         let widthForLayout = measuredWidth > 1 ? measuredWidth : 320
         let live = Self.layoutMetrics(forWidth: widthForLayout)
         let cx = widthForLayout * 0.5
@@ -123,8 +123,10 @@ struct MainOrbitBlock: View {
                 .position(x: cx + offset.width, y: cy + offset.height)
             }
         }
-        // Height only — width must follow the padded parent (Start + Family gutters).
-        .frame(maxWidth: .infinity, minHeight: live.blockHeight, maxHeight: live.blockHeight, alignment: .center)
+        // Width MUST equal widthForLayout so `.position(x: cx)` stays centered.
+        .frame(width: widthForLayout, height: live.blockHeight, alignment: .center)
+        // Expand to padded parent; GeometryReader below measures THIS (parent) width.
+        .frame(maxWidth: .infinity)
         .opacity(layoutReady ? 1 : 0)
         .animation(nil, value: measuredWidth)
         .animation(nil, value: live.doorRadius)

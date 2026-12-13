@@ -221,14 +221,14 @@ def main() -> int:
         bad("01_MainScreen: regressive ≤390→16pt gutter still present")
     else:
         ok("01_MainScreen: no ≤390→16pt gutter regression")
-    # Orbit must not force design width 390 — expands ScrollView and eats L/R gutters.
+    # Orbit: lock frame to measuredWidth (centers .position), never fall back to 390.
     orbit_txt = (ROOT / "Shared/Components/MainOrbitBlock.swift").read_text(encoding="utf-8")
-    if ".frame(width: widthForLayout" in orbit_txt:
-        bad("MainOrbitBlock: .frame(width: widthForLayout) expands past parent gutters")
-    elif "measuredWidth > 1 ? measuredWidth : 390" in orbit_txt:
+    if "measuredWidth > 1 ? measuredWidth : 390" in orbit_txt:
         bad("MainOrbitBlock: fallback measuredWidth→390 (eats Main gutters on SE)")
+    elif ".frame(width: widthForLayout" not in orbit_txt:
+        bad("MainOrbitBlock: missing .frame(width: widthForLayout) — orbit shifts if only maxWidth infinity")
     else:
-        ok("MainOrbitBlock: no forced 390 width (parent-measured)")
+        ok("MainOrbitBlock: width locked to measuredWidth (no 390 fallback)")
     if "onHubTap:" in doors.read_text(encoding="utf-8"):
         bad("01_MainScreen still passes onHubTap")
     else:
