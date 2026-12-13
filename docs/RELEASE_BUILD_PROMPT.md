@@ -479,8 +479,8 @@ F. TestFlight: Version 1.0.1 · Build 13
 ## 9. Актуальная пара (обновлять после каждого успешного bump)
 
 ```text
-PREV_BUILD = 52
-NEXT_BUILD = 53
+PREV_BUILD = 53
+NEXT_BUILD = 54
 CURRENT_MARKETING_VERSION = 1.0.4
 ```
 
