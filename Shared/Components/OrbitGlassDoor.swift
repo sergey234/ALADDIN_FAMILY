@@ -5,9 +5,13 @@ import UIKit
 /// Recipe matches `SimpleHomeScreen.hybridGlassDoor`: material + white veil + rim + optional art.
 struct OrbitGlassDoor: View {
     let title: String
+    /// VoiceOver / full product name when `title` is a short orbit label.
+    let accessibilityTitle: String
     let accessibilityHint: String
     let identifier: String
     let size: CGFloat
+    /// Max width for the single-line title (chord budget from MainOrbitBlock).
+    let labelMaxWidth: CGFloat
     let imageName: String?
     let systemImage: String
     let aliveIcon: AliveIconID?
@@ -19,9 +23,11 @@ struct OrbitGlassDoor: View {
 
     init(
         title: String,
+        accessibilityTitle: String? = nil,
         accessibilityHint: String,
         identifier: String,
         size: CGFloat = 76,
+        labelMaxWidth: CGFloat? = nil,
         imageName: String? = nil,
         systemImage: String,
         aliveIcon: AliveIconID? = nil,
@@ -32,9 +38,11 @@ struct OrbitGlassDoor: View {
         action: @escaping () -> Void
     ) {
         self.title = title
+        self.accessibilityTitle = accessibilityTitle ?? title
         self.accessibilityHint = accessibilityHint
         self.identifier = identifier
         self.size = size
+        self.labelMaxWidth = labelMaxWidth ?? (size + 44)
         self.imageName = imageName
         self.systemImage = systemImage
         self.aliveIcon = aliveIcon
@@ -78,14 +86,14 @@ struct OrbitGlassDoor: View {
             .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
             .decorativePulse(delay: pulsePhase, isEnabled: pulseEnabled && !reduceMotion)
             .overlay(alignment: .top) {
-                // Match Aladdin Start New York; body so 7 doors stay readable (not 50% shrink).
+                // Variant 4: NY caption + chord maxWidth — one line, no wrap, no ellipsis crop.
                 Text(title)
-                    .font(AladdinFamilyType.body(weight: .semibold))
+                    .font(AladdinFamilyType.caption(weight: .semibold))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.72)
                     .allowsTightening(true)
-                    .frame(maxWidth: size + 44)
+                    .frame(maxWidth: labelMaxWidth)
                     .offset(y: size + 6)
                     .allowsHitTesting(false)
             }
@@ -93,7 +101,7 @@ struct OrbitGlassDoor: View {
         .buttonStyle(.plain)
         .frame(width: size, height: size)
         .accessibilityIdentifier(identifier)
-        .accessibilityLabel(title)
+        .accessibilityLabel(accessibilityTitle)
         .accessibilityHint(accessibilityHint)
         .accessibilityAddTraits(.isButton)
     }

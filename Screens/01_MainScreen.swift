@@ -37,6 +37,8 @@ struct MainScreen: View {
     @State private var profileImage: UIImage? = nil
     @AppStorage("subscription_expires_at_iso") private var subscriptionExpiresAtIso: String = ""
     @AppStorage("antivirusEnabled") private var antivirusEnabled = true
+    /// Green orbit dot = last opened door (not antivirus). Default: Safety.
+    @AppStorage("main_orbit_last_door_id") private var lastOrbitDoorId: String = "main_orbit_door_safety"
     @AppStorage("home_chat_destination") private var homeChatDestinationRaw: String = HomeChatDestination.family.rawValue
     @AppStorage("home_chat_default_mode") private var homeChatDefaultModeRaw: String = HomeChatDefaultMode.last.rawValue
     @AppStorage("home_chat_last_family_activity_at") private var lastFamilyActivityAt: Double = 0
@@ -77,7 +79,7 @@ struct MainScreen: View {
                                     .clipShape(Circle())
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 3)
+                                            .stroke(Color.secondaryGold, lineWidth: 2.5)
                                     )
                             } else {
                                 Circle()
@@ -89,11 +91,12 @@ struct MainScreen: View {
                                     )
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 3)
+                                            .stroke(Color.secondaryGold, lineWidth: 2.5)
                                     )
                             }
                         }
-                        .shadow(color: Color.secondaryGold.opacity(0.5), radius: 10)
+                        // Soft glow inside layout box — large radius was clipped on SE bezels.
+                        .shadow(color: Color.secondaryGold.opacity(0.45), radius: 4, y: 1)
                         .accessibilityLabel("Логотип ALADDIN")
                         
                         VStack(alignment: .leading, spacing: 2) {
@@ -134,7 +137,7 @@ struct MainScreen: View {
                                     .clipShape(Circle())
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.secondaryGold, lineWidth: 3) // ✅ Золотой ободок (как у логотипа слева)
+                                            .stroke(Color.secondaryGold, lineWidth: 2.5)
                                     )
                             } else {
                                 AliveGlyph(id: .profile, size: 28) {
@@ -144,13 +147,15 @@ struct MainScreen: View {
                                 }
                             }
                         }
+                        .shadow(color: Color.secondaryGold.opacity(0.35), radius: 4, y: 1)
                     }
                     .accessibilityIdentifier("main_nav_profile")
                     .accessibilityLabel("Открыть профиль")
                     .accessibilityHint("Нажмите для перехода в профиль пользователя")
                 }
-                // Inset so logo/avatar + gold stroke/shadow stay inside the screen edge.
-                .padding(.horizontal, 28)
+                // SE: keep logo/avatar disks fully on-screen (stroke + soft glow).
+                // Use screenPadding + extra — not less than 20 on narrow phones.
+                .padding(.horizontal, max(Spacing.screenPadding + 8, 24))
                 .padding(.bottom, 20)
                 
                 homeContent
@@ -492,46 +497,6 @@ struct MainScreen: View {
                                     )
                                 }
                                 
-                                // ✅ BUILD 115: Восстановлен ID пользователя из бэкапа от 6 марта
-                                Group {
-                                    let memberId = UserDefaults.standard.string(forKey: "your_member_id") ?? ""
-                                    if !memberId.isEmpty {
-                                        Spacer()
-                                        
-                                        Button(action: {
-                                            UIPasteboard.general.string = memberId
-                                            let generator = UINotificationFeedbackGenerator()
-                                            generator.notificationOccurred(.success)
-                                            logger.business("Member ID copied: \(memberId)")
-                                        }) {
-                                            HStack(spacing: 4) {
-                                                Text("\(localizationManager.localized("main_family_user_id")) \(memberId)")
-                                                    .font(AladdinFamilyType.caption2(weight: .semibold))
-                                                    .foregroundColor(.black)
-                                                
-                                                Image(systemName: "doc.on.doc")
-                                                    .font(.system(size: 10, weight: .medium))
-                                                    .foregroundColor(.black.opacity(0.8))
-                                            }
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 5)
-                                            .background(
-                                                Capsule()
-                                                    .fill(Color.black.opacity(0.15))
-                                            )
-                                        }
-                                        .buttonStyle(PlainButtonStyle())
-                                    } else {
-                                        // ✅ ОТЛАДКА: Выводим информацию если ID не найден
-                                        #if DEBUG
-                                        Spacer()
-                                        Text(localizationManager.localized("main_member_id_not_found_debug"))
-                                            .font(.system(size: 8))
-                                            .foregroundColor(.red.opacity(0.5))
-                                        #endif
-                                    }
-                                }
-                                
                                 Spacer()
 
                                 // Капсула = статус защиты семьи (API), не путать с тарифом подписи ниже.
@@ -607,6 +572,9 @@ struct MainScreen: View {
                                             : "main_family_tariff_label"
                                     )
                                     .id("tariff_\(subscriptionManager.subscriptionDisplayEpoch)_\(tariffRowViewIdentity)")
+
+                                // Variant 1: member ID under tariff — one line, full width, copyable.
+                                familyMemberIdCopyRow
 
                                 if !subscriptionManager.isTariffDisplayPending,
                                    let days = familyDisplayBody.trialDaysRemaining {
@@ -805,7 +773,8 @@ struct MainScreen: View {
                         
 
             }
-            .padding(.horizontal, Spacing.l)
+            // SE: small side gutters (not edge-to-edge); wider phones keep Spacing.l.
+            .padding(.horizontal, mainHomeContentHorizontalPadding)
             .padding(.top, Spacing.m)
             .padding(.bottom, Spacing.xl)
         }
@@ -864,12 +833,65 @@ struct MainScreen: View {
         return glyph
     }
 
+    /// SE (<375): small side gutters so Family card is not edge-to-edge; Pro+ keeps Spacing.l.
+    private var mainHomeContentHorizontalPadding: CGFloat {
+        UIScreen.main.bounds.width < 375 ? Spacing.s : Spacing.l
+    }
+
+    private func orbitLastDoorBadge(for doorId: String) -> String? {
+        lastOrbitDoorId == doorId ? "🟢" : nil
+    }
+
+    private func markOrbitDoorOpened(_ doorId: String) {
+        lastOrbitDoorId = doorId
+    }
+
+    /// Copyable member ID under tariff (one line, no wrap).
+    @ViewBuilder
+    private var familyMemberIdCopyRow: some View {
+        let memberId = (UserDefaults.standard.string(forKey: "your_member_id") ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !memberId.isEmpty {
+            Button {
+                UIPasteboard.general.string = memberId
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                logger.business("Member ID copied: \(memberId)")
+            } label: {
+                HStack(spacing: 6) {
+                    Text("\(localizationManager.localized("main_family_user_id")) \(memberId)")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.black.opacity(0.88))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .allowsTightening(true)
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.black.opacity(0.7))
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.black.opacity(0.10))
+                )
+            }
+            .buttonStyle(PlainButtonStyle())
+            .accessibilityIdentifier("main_family_member_id_copy")
+            .accessibilityLabel("\(localizationManager.localized("main_family_user_id")) \(memberId)")
+            .accessibilityHint(localizationManager.localized("common_copy"))
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+
     /// Orbit doors for Main Variant C (gated set; angles recomputed in MainOrbitBlock).
     private var mainOrbitDoorSpecs: [MainOrbitDoorSpec] {
         var doors: [MainOrbitDoorSpec] = [
             MainOrbitDoorSpec(
                 id: "main_orbit_door_safety",
                 titleKey: "main_orbit_door_safety",
+                accessibilityTitleKey: "main_orbit_door_safety_a11y",
                 hintKey: "main_orbit_door_safety_hint",
                 systemImage: "shield.fill",
                 aliveIcon: .protect,
@@ -877,12 +899,16 @@ struct MainScreen: View {
                     scenes: ["SimpleHome_Door_Check", "ICON_G1_A04_Protect_Glyph"],
                     glyph: "ICON_G1_A04_Protect_Glyph"
                 ),
-                badgeText: antivirusEnabled ? "🟢" : "🔴",
-                action: { navigationManager.navigateTo(.networkProtection) }
+                badgeText: orbitLastDoorBadge(for: "main_orbit_door_safety"),
+                action: {
+                    markOrbitDoorOpened("main_orbit_door_safety")
+                    navigationManager.navigateTo(.networkProtection)
+                }
             ),
             MainOrbitDoorSpec(
                 id: "main_orbit_door_tariffs",
-                titleKey: "main_tariffs",
+                titleKey: "main_orbit_door_tariffs",
+                accessibilityTitleKey: "main_orbit_door_tariffs_a11y",
                 hintKey: "main_orbit_door_tariffs_hint",
                 systemImage: "diamond.fill",
                 aliveIcon: .tariff,
@@ -891,12 +917,16 @@ struct MainScreen: View {
                     scenes: ["MainOrbit_Door_Plans", "ICON_ALIVE_HERO_H16_GoldLock", "ICON_G1_A05_Tariff_Glyph"],
                     glyph: "ICON_G1_A05_Tariff_Glyph"
                 ),
-                badgeText: nil,
-                action: { navigationManager.navigateTo(.tariffs) }
+                badgeText: orbitLastDoorBadge(for: "main_orbit_door_tariffs"),
+                action: {
+                    markOrbitDoorOpened("main_orbit_door_tariffs")
+                    navigationManager.navigateTo(.tariffs)
+                }
             ),
             MainOrbitDoorSpec(
                 id: "main_orbit_door_analytics",
-                titleKey: "main_analytics",
+                titleKey: "main_orbit_door_analytics",
+                accessibilityTitleKey: "main_orbit_door_analytics_a11y",
                 hintKey: "main_orbit_door_analytics_hint",
                 systemImage: "chart.bar.fill",
                 aliveIcon: .analytics,
@@ -904,12 +934,16 @@ struct MainScreen: View {
                     scenes: ["ICON_ALIVE_HERO_H14_CalendarPencil", "ICON_G1_M03_Analytics_Glyph"],
                     glyph: "ICON_G1_M03_Analytics_Glyph"
                 ),
-                badgeText: nil,
-                action: { navigationManager.navigateTo(.analytics) }
+                badgeText: orbitLastDoorBadge(for: "main_orbit_door_analytics"),
+                action: {
+                    markOrbitDoorOpened("main_orbit_door_analytics")
+                    navigationManager.navigateTo(.analytics)
+                }
             ),
             MainOrbitDoorSpec(
                 id: "main_orbit_door_settings",
-                titleKey: "main_settings",
+                titleKey: "main_orbit_door_settings",
+                accessibilityTitleKey: "main_orbit_door_settings_a11y",
                 hintKey: "main_orbit_door_settings_hint",
                 systemImage: "gearshape.fill",
                 aliveIcon: .settings,
@@ -922,8 +956,11 @@ struct MainScreen: View {
                     ],
                     glyph: "ICON_G1_M04_Settings_Black"
                 ),
-                badgeText: nil,
-                action: { navigationManager.navigateTo(.settings) }
+                badgeText: orbitLastDoorBadge(for: "main_orbit_door_settings"),
+                action: {
+                    markOrbitDoorOpened("main_orbit_door_settings")
+                    navigationManager.navigateTo(.settings)
+                }
             )
         ]
         if AppConfig.isFamilyChatAvailable {
@@ -931,6 +968,7 @@ struct MainScreen: View {
                 MainOrbitDoorSpec(
                     id: "main_orbit_door_family_chat",
                     titleKey: "main_orbit_door_family_chat",
+                    accessibilityTitleKey: "main_orbit_door_family_chat_a11y",
                     hintKey: "main_orbit_door_family_chat_hint",
                     systemImage: "bubble.left.and.bubble.right.fill",
                     aliveIcon: .famChat,
@@ -942,8 +980,11 @@ struct MainScreen: View {
                         ],
                         glyph: "ICON_G1_F02_Chat_Glyph"
                     ),
-                    badgeText: nil,
-                    action: { navigationManager.navigateTo(.familyChat) }
+                    badgeText: orbitLastDoorBadge(for: "main_orbit_door_family_chat"),
+                    action: {
+                        markOrbitDoorOpened("main_orbit_door_family_chat")
+                        navigationManager.navigateTo(.familyChat)
+                    }
                 )
             )
         }
@@ -951,7 +992,8 @@ struct MainScreen: View {
             doors.append(
                 MainOrbitDoorSpec(
                     id: "main_orbit_door_ai_chat",
-                    titleKey: "main_home_chat_segment_ai",
+                    titleKey: "main_orbit_door_ai_chat",
+                    accessibilityTitleKey: "main_orbit_door_ai_chat_a11y",
                     hintKey: "main_orbit_door_ai_chat_hint",
                     systemImage: "sparkles",
                     aliveIcon: .check,
@@ -963,8 +1005,11 @@ struct MainScreen: View {
                         ],
                         glyph: "ICON_ALIVE_HERO_CheckScam"
                     ),
-                    badgeText: nil,
-                    action: { navigationManager.navigateTo(.aiAssistant) }
+                    badgeText: orbitLastDoorBadge(for: "main_orbit_door_ai_chat"),
+                    action: {
+                        markOrbitDoorOpened("main_orbit_door_ai_chat")
+                        navigationManager.navigateTo(.aiAssistant)
+                    }
                 )
             )
         }
@@ -972,7 +1017,8 @@ struct MainScreen: View {
             doors.append(
                 MainOrbitDoorSpec(
                     id: "main_orbit_door_ai_friends",
-                    titleKey: "main_senior_companion_title",
+                    titleKey: "main_orbit_door_ai_friends",
+                    accessibilityTitleKey: "main_orbit_door_ai_friends_a11y",
                     hintKey: "main_orbit_door_ai_friends_hint",
                     systemImage: "person.2.wave.2.fill",
                     aliveIcon: .aiFriends,
@@ -984,8 +1030,9 @@ struct MainScreen: View {
                         ],
                         glyph: "ICON_G1_M01_AIFriends_Glyph"
                     ),
-                    badgeText: nil,
+                    badgeText: orbitLastDoorBadge(for: "main_orbit_door_ai_friends"),
                     action: {
+                        markOrbitDoorOpened("main_orbit_door_ai_friends")
                         UserDefaults.standard.set(true, forKey: "companion_senior_entry")
                         CompanionHeroRouter.markUserOverride(characterId: "aladdin")
                         navigationManager.navigateToCompanionHome(returnTo: .main)
@@ -1026,7 +1073,7 @@ struct MainScreen: View {
                                     .foregroundColor(.secondaryGold)
                             }
                         }
-                        Text(localizationManager.localized(door.titleKey))
+                        Text(localizationManager.localized(door.accessibilityTitleKey))
                             .font(.headline)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1045,6 +1092,7 @@ struct MainScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(door.id)
+                .accessibilityLabel(localizationManager.localized(door.accessibilityTitleKey))
                 .accessibilityHint(localizationManager.localized(door.hintKey))
             }
             MainOrbitStartCTA(reduceMotion: reduceMotion) {

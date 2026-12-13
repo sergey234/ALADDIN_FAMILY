@@ -1,6 +1,6 @@
 # ML Handoff: ASC Version + Build (ai.aladdin Path B)
 
-**Дата фиксации:** 2026-10-16 · **обновлён** 2026-12-12 (Build **43** · поезд **1.0.4**)
+**Дата фиксации:** 2026-10-16 · **обновлён** 2026-12-13 (Build **45** · поезд **1.0.4**; 44 пропущен по GO)
 **Приложение:** `ai.aladdin` / ALADDIN AI (команда **B3WGHSWL79**, org SAUDAPAYDI)
 **Не путать** с личным TF `family.aladdin.ios` / team `6CJVBBUGSN` / номерами 247–248.
 
@@ -9,7 +9,7 @@
 **Карта картинок:** `docs/ML_SYSTEM_ASSET_MAP_IN_APP_2026-11-14.md`
 **Рабочий корень:** `/Users/sergejhlystov/ALADDIN_NEW/ALADDIN_NEW/mobile_apps/ALADDIN_iOS`
 **Ветка:** только `master` · **Remote:** `git@github.com:sergey234/ALADDIN_FAMILY.git`
-**CI:** `check-secrets.yml` · candidate **1.0.4 / 43** (после **GO на push** · Archive+Upload)
+**CI:** `check-secrets.yml` · candidate **1.0.4 / 45** (после **GO на push** · Archive+Upload)
 
 ---
 
@@ -18,11 +18,11 @@
 | Имя | Что это | Ключи в коде | Сейчас (канон) | В App Store Connect |
 |-----|---------|--------------|----------------|---------------------|
 | **Version** (версия приложения) | Marketing / «поезд» ASC | `MARKETING_VERSION`, `CFBundleShortVersionString`, `AppConfig.appVersion` | **1.0.4** | iOS version **1.0.4** |
-| **Build** (номер сборки) | Уникальный билд внутри version | `CFBundleVersion`, `CURRENT_PROJECT_VERSION`, `AppConfig.buildNumber` | **43** | candidate **43** на train **1.0.4** |
+| **Build** (номер сборки) | Уникальный билд внутри version | `CFBundleVersion`, `CURRENT_PROJECT_VERSION`, `AppConfig.buildNumber` | **45** | candidate **45** на train **1.0.4** |
 
-В Xcode должно читаться: **Version 1.0.4 · Build 43**.
+В Xcode должно читаться: **Version 1.0.4 · Build 45**.
 
-- Следующее поднятие **Build** (43→44): только после нового **GO на bump** build.
+- Следующее поднятие **Build** (45→46): только после нового **GO на bump** build.
 - Поднимать **Version** (1.0.1→1.0.2): только если ASC закрыл train / после approve, и только после **GO** + создания новой version в ASC.
 - **Нельзя** заливать новые Build на уже closed/approved marketing train (урок ниже).
 
@@ -33,8 +33,8 @@
 Файл: `docs/RELEASE_BUILD_PROMPT.md`
 
 ```text
-PREV_BUILD = 43
-NEXT_BUILD = 44
+PREV_BUILD = 45
+NEXT_BUILD = 46
 CURRENT_MARKETING_VERSION = 1.0.4
 ```
 

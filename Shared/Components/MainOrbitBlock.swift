@@ -4,7 +4,10 @@ import UIKit
 /// One orbital destination on Main (Variant C).
 struct MainOrbitDoorSpec: Identifiable {
     let id: String
+    /// Short visible orbit label (Variant 4).
     let titleKey: String
+    /// Full product name for VoiceOver / Dynamic Type list.
+    let accessibilityTitleKey: String
     let hintKey: String
     let systemImage: String
     let aliveIcon: AliveIconID?
@@ -49,8 +52,10 @@ struct MainOrbitBlock: View {
     private static let hubArtFillScale: CGFloat = 1.16
     /// Minimum clear gap between hub rim and door rim (pt) after scale.
     private static let minHubDoorGap: CGFloat = 10
-    /// Extra half-width budget for door title under the circle (SE / NY body labels).
-    private static let labelHalfPad: CGFloat = 42
+    /// Fallback half-extent beyond door rim when chord budget not yet known.
+    private static let labelHalfPadFallback: CGFloat = 42
+    /// Fraction of inter-door chord used as single-line title maxWidth (Variant 4).
+    private static let labelChordFraction: CGFloat = 0.72
 
     /// Static hub only (design spec §2) — not Start carousel.
     /// Owner pick 2026-12-11: Start R03 (mom+child+shield firewall) over cropped FamilyWalk.
@@ -95,9 +100,11 @@ struct MainOrbitBlock: View {
                 let offset = rotatedOffset(rest: rest, degrees: orbitRotationDegrees)
                 OrbitGlassDoor(
                     title: localizationManager.localized(door.titleKey),
+                    accessibilityTitle: localizationManager.localized(door.accessibilityTitleKey),
                     accessibilityHint: localizationManager.localized(door.hintKey),
                     identifier: door.id,
                     size: live.doorSize,
+                    labelMaxWidth: live.labelMaxWidth,
                     imageName: door.imageName,
                     systemImage: door.systemImage,
                     aliveIcon: door.aliveIcon,
@@ -149,16 +156,19 @@ struct MainOrbitBlock: View {
 
     /// Fit doors inside the phone width (SE ~320: shrink; wide phones: keep design size).
     /// Enforces: (1) door+label inside screen half-width (2) hub/door rims do not overlap.
+    /// Variant 4: `labelMaxWidth` from 7-door chord × 0.72; edge uses max(door, label) half-extent.
     private static func layoutMetrics(forWidth width: CGFloat) -> (
         doorRadius: CGFloat,
         hubSize: CGFloat,
         doorSize: CGFloat,
         ringSize: CGFloat,
         blockHeight: CGFloat,
-        hubArtYNudge: CGFloat
+        hubArtYNudge: CGFloat,
+        labelMaxWidth: CGFloat
     ) {
         let safe = max(280, width)
         let maxEdge = safe * 0.5 - 4
+        var labelHalfPad = labelHalfPadFallback
         // Door center + half door + label pad must stay inside screen.
         let neededHalf = designDoorRadius + designDoorSize * 0.5 + labelHalfPad
         var scale = min(1, maxEdge / neededHalf)
@@ -166,13 +176,17 @@ struct MainOrbitBlock: View {
         var hubSize = (designHubSize * scale).rounded()
         var doorSize = max(52, (designDoorSize * scale).rounded())
 
+        func edgeBudget(_ r: CGFloat, _ d: CGFloat, _ pad: CGFloat) -> CGFloat {
+            r + d * 0.5 + pad
+        }
+
         // Hard edge clamp: door disk + title budget must stay inside half-width.
         for _ in 0..<6 {
-            let edge = doorRadius + doorSize * 0.5 + labelHalfPad
+            let edge = edgeBudget(doorRadius, doorSize, labelHalfPad)
             guard edge > maxEdge else { break }
             let overflow = edge - maxEdge
             doorRadius = max(92, doorRadius - CGFloat(Darwin.ceil(Double(overflow))))
-            if doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge {
+            if edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge {
                 doorSize = max(48, doorSize - 2)
             }
             hubSize = min(hubSize, doorRadius * 1.35).rounded()
@@ -191,26 +205,38 @@ struct MainOrbitBlock: View {
             }
         }
 
-        // Re-assert edge after gap shrink (doorSize may have changed).
-        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorRadius > 92 {
+        // Chord-based title width (7 doors on Main when all gates on).
+        var labelMaxWidth = (
+            2 * doorRadius * CGFloat(Darwin.sin(Double.pi / 7.0)) * labelChordFraction
+        ).rounded()
+        labelMaxWidth = max(48, min(labelMaxWidth, 120))
+        // Sync pad: label half-extent beyond door rim for side-door edge clamp.
+        labelHalfPad = max(labelHalfPadFallback, (labelMaxWidth * 0.5 - doorSize * 0.5).rounded())
+
+        // Re-assert edge after gap shrink + chord pad.
+        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorRadius > 92 {
             doorRadius -= 1
         }
-        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorSize > 46 {
+        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorSize > 46 {
             doorSize -= 1
         }
-        // Hard cap for NY body labels (labelHalfPad 42) — shrink door then radius on SE.
-        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorSize > 46 {
+        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorSize > 46 {
             doorSize -= 1
         }
-        while doorRadius + doorSize * 0.5 + labelHalfPad > maxEdge, doorRadius > 88 {
+        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorRadius > 88 {
             doorRadius -= 1
         }
+        // Recompute chord after final radius (SE may have shrunk R).
+        labelMaxWidth = (
+            2 * doorRadius * CGFloat(Darwin.sin(Double.pi / 7.0)) * labelChordFraction
+        ).rounded()
+        labelMaxWidth = max(48, min(labelMaxWidth, 120))
         hubSize = min(hubSize, max(108, (doorRadius - doorSize * 0.5 - minHubDoorGap) * 2)).rounded()
 
         let ringSize = max(doorRadius * 2 - 8, (designRingSize * (doorRadius / designDoorRadius)).rounded())
         let blockHeight = (doorRadius * 2 + doorSize + 52).rounded()
         let hubArtYNudge = (hubArtYNudgeDesign * (hubSize / designHubSize)).rounded()
-        return (doorRadius, hubSize, doorSize, ringSize, blockHeight, hubArtYNudge)
+        return (doorRadius, hubSize, doorSize, ringSize, blockHeight, hubArtYNudge, labelMaxWidth)
     }
 
     // MARK: - Hub (face of family — no tap)

@@ -3102,20 +3102,32 @@
 "simple_home_open_full_main" = "Дополнительные разделы";
 "simple_home_title" = "Aladdin start!";
 
-/* Main Orbit Variant C 2026-12-11 */
-"main_orbit_door_safety" = "Безопасность";
+/* Main Orbit Variant C 2026-12-11 · Variant 4 short labels 2026-12-12 */
+"main_orbit_door_safety" = "Защита";
+"main_orbit_door_safety_a11y" = "Безопасность";
 "main_orbit_door_safety_hint" = "Сеть и защита устройств";
 "main_orbit_hub_slots_fmt" = "Семья · %d из %d";
 "main_orbit_hub_a11y" = "Открыть семью";
 "main_orbit_start_cta_title" = "Aladdin start!";
 "main_orbit_start_cta_subtitle" = "Удобный режим · три двери";
 "main_orbit_start_cta_a11y" = "Открыть Aladdin start";
+"main_orbit_door_tariffs" = "Тарифы";
+"main_orbit_door_tariffs_a11y" = "Тарифы";
 "main_orbit_door_tariffs_hint" = "Выбор плана";
+"main_orbit_door_analytics" = "Отчёты";
+"main_orbit_door_analytics_a11y" = "Аналитика";
 "main_orbit_door_analytics_hint" = "Статистика семьи";
+"main_orbit_door_settings" = "Меню";
+"main_orbit_door_settings_a11y" = "Настройки";
 "main_orbit_door_settings_hint" = "Параметры системы";
-"main_orbit_door_family_chat" = "Чат семьи";
+"main_orbit_door_family_chat" = "Семья";
+"main_orbit_door_family_chat_a11y" = "Чат семьи";
 "main_orbit_door_family_chat_hint" = "Быстрый вход в семейный чат";
+"main_orbit_door_ai_chat" = "AI чат";
+"main_orbit_door_ai_chat_a11y" = "AI чат";
 "main_orbit_door_ai_chat_hint" = "Чат с AI-помощником";
+"main_orbit_door_ai_friends" = "AI Друзья";
+"main_orbit_door_ai_friends_a11y" = "AI Друзья";
 "main_orbit_door_ai_friends_hint" = "Тёплый вход к AI Друзьям";
 "main_senior_companion_title" = "AI Друзья";
 "main_home_chat_segment_ai" = "AI чат";

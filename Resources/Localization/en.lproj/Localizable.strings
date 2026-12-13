@@ -3245,20 +3245,32 @@
 "simple_home_open_full_main" = "More sections";
 "simple_home_title" = "Aladdin start!";
 
-/* Main Orbit Variant C 2026-12-11 */
-"main_orbit_door_safety" = "Safety";
+/* Main Orbit Variant C 2026-12-11 · Variant 4 short labels 2026-12-12 */
+"main_orbit_door_safety" = "Protect";
+"main_orbit_door_safety_a11y" = "Safety";
 "main_orbit_door_safety_hint" = "Network and device protection";
 "main_orbit_hub_slots_fmt" = "Family · %d of %d";
 "main_orbit_hub_a11y" = "Open family";
 "main_orbit_start_cta_title" = "Aladdin start!";
 "main_orbit_start_cta_subtitle" = "Convenient mode · three doors";
 "main_orbit_start_cta_a11y" = "Open Aladdin start";
+"main_orbit_door_tariffs" = "Plans";
+"main_orbit_door_tariffs_a11y" = "Plans";
 "main_orbit_door_tariffs_hint" = "Choose a plan";
+"main_orbit_door_analytics" = "Reports";
+"main_orbit_door_analytics_a11y" = "Analytics";
 "main_orbit_door_analytics_hint" = "Family statistics";
+"main_orbit_door_settings" = "Menu";
+"main_orbit_door_settings_a11y" = "Settings";
 "main_orbit_door_settings_hint" = "System settings";
-"main_orbit_door_family_chat" = "Family chat";
+"main_orbit_door_family_chat" = "Family";
+"main_orbit_door_family_chat_a11y" = "Family chat";
 "main_orbit_door_family_chat_hint" = "Quick access to family chat";
+"main_orbit_door_ai_chat" = "AI chat";
+"main_orbit_door_ai_chat_a11y" = "AI chat";
 "main_orbit_door_ai_chat_hint" = "Chat with AI assistant";
+"main_orbit_door_ai_friends" = "AI Friends";
+"main_orbit_door_ai_friends_a11y" = "AI Friends";
 "main_orbit_door_ai_friends_hint" = "Warm entry to AI Friends";
 "main_senior_companion_title" = "AI Friends";
 "main_home_chat_segment_ai" = "AI chat";

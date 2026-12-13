@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
-"""Static verify for Main Orbit plan (A1/B1/doors/Plans center/SE metrics)."""
+"""Static verify for Main Orbit plan (A1/B1/doors/Plans center/SE metrics / Variant 4 labels)."""
 from __future__ import annotations
 
+import math
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FAIL = 0
+
+# Owner-locked Variant 4 RU orbit titles (visible).
+RU_ORBIT_LABELS = (
+    "Защита",
+    "Тарифы",
+    "Отчёты",
+    "Меню",
+    "Семья",
+    "AI чат",
+    "AI Друзья",
+)
 
 
 def ok(msg: str) -> None:
@@ -42,25 +55,29 @@ def check_asset(name: str) -> None:
 
 
 def layout_metrics(width: float) -> dict:
-    """Mirrors MainOrbitBlock.layoutMetrics (keep in sync)."""
-    import math
-
+    """Mirrors MainOrbitBlock.layoutMetrics Variant 4 (keep in sync)."""
     design_door_radius, design_hub, design_door = 178.0, 254.0, 76.0
-    label_half_pad, min_gap = 42.0, 10.0
+    label_half_pad_fallback, min_gap = 42.0, 10.0
+    chord_frac = 0.72
     safe = max(280.0, width)
     max_edge = safe * 0.5 - 4
+    label_half_pad = label_half_pad_fallback
     needed = design_door_radius + design_door * 0.5 + label_half_pad
     scale = min(1.0, max_edge / needed)
     door_radius = round(design_door_radius * scale)
     hub = round(design_hub * scale)
     door = max(52, round(design_door * scale))
+
+    def edge_budget(r: float, d: float, pad: float) -> float:
+        return r + d * 0.5 + pad
+
     for _ in range(6):
-        edge = door_radius + door * 0.5 + label_half_pad
+        edge = edge_budget(door_radius, door, label_half_pad)
         if edge <= max_edge:
             break
         overflow = edge - max_edge
         door_radius = max(92, door_radius - math.ceil(overflow))
-        if door_radius + door * 0.5 + label_half_pad > max_edge:
+        if edge_budget(door_radius, door, label_half_pad) > max_edge:
             door = max(48, door - 2)
         hub = round(min(hub, door_radius * 1.35))
     for _ in range(4):
@@ -70,16 +87,24 @@ def layout_metrics(width: float) -> dict:
         hub = max(108, round((door_radius - door * 0.5 - min_gap) * 2))
         if door_radius < hub * 0.5 + door * 0.5 + min_gap:
             door = max(46, door - 2)
-    while door_radius + door * 0.5 + label_half_pad > max_edge and door_radius > 92:
+
+    label_max = round(2 * door_radius * math.sin(math.pi / 7.0) * chord_frac)
+    label_max = max(48, min(label_max, 120))
+    label_half_pad = max(label_half_pad_fallback, round(label_max * 0.5 - door * 0.5))
+
+    while edge_budget(door_radius, door, label_half_pad) > max_edge and door_radius > 92:
         door_radius -= 1
-    while door_radius + door * 0.5 + label_half_pad > max_edge and door > 46:
+    while edge_budget(door_radius, door, label_half_pad) > max_edge and door > 46:
         door -= 1
-    while door_radius + door * 0.5 + label_half_pad > max_edge and door > 46:
+    while edge_budget(door_radius, door, label_half_pad) > max_edge and door > 46:
         door -= 1
-    while door_radius + door * 0.5 + label_half_pad > max_edge and door_radius > 88:
+    while edge_budget(door_radius, door, label_half_pad) > max_edge and door_radius > 88:
         door_radius -= 1
+
+    label_max = round(2 * door_radius * math.sin(math.pi / 7.0) * chord_frac)
+    label_max = max(48, min(label_max, 120))
     hub = round(min(hub, max(108, (door_radius - door * 0.5 - min_gap) * 2)))
-    edge = door_radius + door * 0.5 + label_half_pad
+    edge = edge_budget(door_radius, door, label_half_pad)
     gap = door_radius - hub * 0.5 - door * 0.5
     return {
         "edge": edge,
@@ -88,15 +113,44 @@ def layout_metrics(width: float) -> dict:
         "door_radius": door_radius,
         "hub": hub,
         "door": door,
+        "label_max": label_max,
         "fits_edge": edge <= max_edge + 0.5,
         "ok_gap": gap >= min_gap - 0.5,
     }
+
+
+def estimate_caption_width(text: str, scale: float = 0.72) -> float:
+    """Rough NY caption semibold width (pt) with minScale floor."""
+    # ~7.4pt per Cyrillic/Latin glyph at caption; allowTightening ~0.95.
+    return len(text) * 7.4 * 0.95 * scale
+
+
+def parse_ru_orbit_titles(strings_path: Path) -> dict[str, str]:
+    text = strings_path.read_text(encoding="utf-8")
+    keys = (
+        "main_orbit_door_safety",
+        "main_orbit_door_tariffs",
+        "main_orbit_door_analytics",
+        "main_orbit_door_settings",
+        "main_orbit_door_family_chat",
+        "main_orbit_door_ai_chat",
+        "main_orbit_door_ai_friends",
+    )
+    out: dict[str, str] = {}
+    for key in keys:
+        m = re.search(rf'^"{re.escape(key)}"\s*=\s*"([^"]*)";', text, re.M)
+        if m:
+            out[key] = m.group(1)
+        else:
+            bad(f"RU strings missing key `{key}`")
+    return out
 
 
 def main() -> int:
     orbit = ROOT / "Shared/Components/MainOrbitBlock.swift"
     doors = ROOT / "Screens/01_MainScreen.swift"
     glass = ROOT / "Shared/Components/OrbitGlassDoor.swift"
+    ru_strings = ROOT / "Resources/Localization/ru.lproj/Localizable.strings"
 
     check_file_contains(
         orbit,
@@ -104,7 +158,9 @@ def main() -> int:
             "allowsHitTesting(false)",
             "orbitDragIsHorizontal",
             "minHubDoorGap",
-            "labelHalfPad",
+            "labelHalfPadFallback",
+            "labelChordFraction",
+            "labelMaxWidth",
             "accessibilityHidden(true)",
             "disablesAnimations",
             "layoutReady",
@@ -120,7 +176,7 @@ def main() -> int:
         bad("MainOrbitBlock: GeometryReader still roots live layout")
     else:
         ok("MainOrbitBlock: no GeometryReader live layout root")
-    if "onHubTap" in orbit.read_text(encoding="utf-8"):
+    if "onHubTap" in orbit_txt:
         bad("MainOrbitBlock still has onHubTap")
     else:
         ok("MainOrbitBlock: onHubTap removed")
@@ -133,9 +189,23 @@ def main() -> int:
             "MainOrbit_Door_AIChat_Alive",
             "MainOrbit_Door_AIFriends_People",
             "MainOrbit_Door_Settings_Alive",
+            "accessibilityTitleKey",
+            'titleKey: "main_orbit_door_family_chat"',
+            'titleKey: "main_orbit_door_tariffs"',
+            'titleKey: "main_orbit_door_analytics"',
+            'titleKey: "main_orbit_door_settings"',
+            'titleKey: "main_orbit_door_ai_chat"',
+            'titleKey: "main_orbit_door_ai_friends"',
+            "AladdinFamilyType.title3",
+            "Spacing.screenPadding",
         ],
-        "01_MainScreen door art",
+        "01_MainScreen door art / short keys",
     )
+    doors_txt = doors.read_text(encoding="utf-8")
+    if "max(Spacing.screenPadding + 8, 24)" in doors_txt or "padding(.horizontal, 28)" in doors_txt:
+        ok("01_MainScreen: header horizontal inset present")
+    else:
+        bad("01_MainScreen: missing SE-safe header horizontal inset")
     if "onHubTap:" in doors.read_text(encoding="utf-8"):
         bad("01_MainScreen still passes onHubTap")
     else:
@@ -143,14 +213,28 @@ def main() -> int:
 
     check_file_contains(
         glass,
-        ["maxWidth: size + 44", "minimumScaleFactor(0.8)", "AladdinFamilyType.body"],
-        "OrbitGlassDoor labels",
+        [
+            "AladdinFamilyType.caption",
+            "lineLimit(1)",
+            "minimumScaleFactor(0.72)",
+            "labelMaxWidth",
+            "accessibilityTitle",
+        ],
+        "OrbitGlassDoor Variant 4 labels",
     )
-    check_file_contains(
-        doors,
-        ['titleKey: "main_orbit_door_family_chat"', "AladdinFamilyType.title3", "padding(.horizontal, 28)"],
-        "01_MainScreen NY header / family door",
-    )
+    glass_txt = glass.read_text(encoding="utf-8")
+    if "AladdinFamilyType.body" in glass_txt and "caption" not in glass_txt.split("overlay")[1][:400]:
+        # body must not be the orbit title font
+        if ".font(AladdinFamilyType.body" in glass_txt:
+            bad("OrbitGlassDoor still uses body for title")
+        else:
+            ok("OrbitGlassDoor: title not body")
+    else:
+        ok("OrbitGlassDoor: caption title path")
+    if "lineLimit(2)" in glass_txt:
+        bad("OrbitGlassDoor has lineLimit(2) — wrap forbidden")
+    else:
+        ok("OrbitGlassDoor: no lineLimit(2)")
 
     for name in (
         "MainOrbit_Door_Plans",
@@ -182,9 +266,42 @@ def main() -> int:
     for w in (320, 375, 390, 428):
         m = layout_metrics(float(w))
         if m["fits_edge"] and m["ok_gap"]:
-            ok(f"layout w={w}: edge={m['edge']:.1f}/{m['max_edge']:.1f} gap={m['gap']:.1f}")
+            ok(
+                f"layout w={w}: edge={m['edge']:.1f}/{m['max_edge']:.1f} "
+                f"gap={m['gap']:.1f} labelMax={m['label_max']}"
+            )
         else:
-            bad(f"layout w={w}: edge={m['edge']:.1f}/{m['max_edge']:.1f} gap={m['gap']:.1f}")
+            bad(
+                f"layout w={w}: edge={m['edge']:.1f}/{m['max_edge']:.1f} "
+                f"gap={m['gap']:.1f} labelMax={m['label_max']}"
+            )
+
+    # Variant 4: RU short titles fit chord budget @320 and @375 (with caption minScale 0.72).
+    parsed = parse_ru_orbit_titles(ru_strings)
+    expected = list(RU_ORBIT_LABELS)
+    got = [
+        parsed.get("main_orbit_door_safety"),
+        parsed.get("main_orbit_door_tariffs"),
+        parsed.get("main_orbit_door_analytics"),
+        parsed.get("main_orbit_door_settings"),
+        parsed.get("main_orbit_door_family_chat"),
+        parsed.get("main_orbit_door_ai_chat"),
+        parsed.get("main_orbit_door_ai_friends"),
+    ]
+    if got == expected:
+        ok(f"RU orbit titles locked: {' · '.join(expected)}")
+    else:
+        bad(f"RU orbit titles mismatch got={got} expected={expected}")
+
+    for w in (320, 375):
+        m = layout_metrics(float(w))
+        budget = float(m["label_max"])
+        for label in RU_ORBIT_LABELS:
+            est = estimate_caption_width(label, scale=0.72)
+            if est <= budget + 0.5:
+                ok(f"label fit w={w}: `{label}` est={est:.1f} ≤ {budget}")
+            else:
+                bad(f"label fit w={w}: `{label}` est={est:.1f} > {budget}")
 
     if FAIL:
         print(f"\nRESULT FAIL ({FAIL})")
