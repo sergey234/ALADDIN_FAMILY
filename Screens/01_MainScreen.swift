@@ -837,16 +837,17 @@ struct MainScreen: View {
         return glyph
     }
 
-    /// Header / home side gutters — always visible on SE (375) and classic SE (320).
-    /// Was `<375 ? 12 : 24` → SE 2/3 (375) looked almost edge-to-edge next to Start CTA.
+    /// Home content L/R gutters (orbit, Start CTA, Family card).
+    /// Build 46 regression: `≤390 → Spacing.m (16)` looked edge-to-edge on device.
+    /// Restore build-45 intent: adaptive screenPadding, never below 20.
     private var mainHomeContentHorizontalPadding: CGFloat {
-        let w = UIScreen.main.bounds.width
-        if w <= 390 { return Spacing.m } // 16pt — minimal, readable on SE
-        return Spacing.l // 24pt on Plus/Max
+        max(Spacing.screenPadding, 20)
     }
 
+    /// Header logo / profile disks — need extra inset (stroke + glow).
+    /// Build 45 canon: `max(screenPadding + 8, 24)` so corners never kiss the bezel.
     private var mainHeaderHorizontalPadding: CGFloat {
-        mainHomeContentHorizontalPadding
+        max(Spacing.screenPadding + 8, 24)
     }
 
     private var mainHeaderAvatarSize: CGFloat {

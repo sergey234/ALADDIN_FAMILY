@@ -208,6 +208,19 @@ def main() -> int:
         ok("01_MainScreen: SE-safe header inset + avatar size present")
     else:
         bad("01_MainScreen: missing SE-safe header horizontal inset")
+    # Build 46 regression guard: header must stay ≥24 (build 45 canon), content ≥20.
+    if "max(Spacing.screenPadding + 8, 24)" in doors_txt:
+        ok("01_MainScreen: header gutter ≥24 (build 45 canon)")
+    else:
+        bad("01_MainScreen: header gutter missing max(screenPadding+8, 24)")
+    if "max(Spacing.screenPadding, 20)" in doors_txt:
+        ok("01_MainScreen: content gutter ≥20")
+    else:
+        bad("01_MainScreen: content gutter missing max(screenPadding, 20)")
+    if "if w <= 390 { return Spacing.m }" in doors_txt:
+        bad("01_MainScreen: regressive ≤390→16pt gutter still present")
+    else:
+        ok("01_MainScreen: no ≤390→16pt gutter regression")
     if "onHubTap:" in doors.read_text(encoding="utf-8"):
         bad("01_MainScreen still passes onHubTap")
     else:

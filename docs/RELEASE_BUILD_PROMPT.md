@@ -36,7 +36,7 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 
 | Слой | Факт |
 |------|------|
-| Последний push | Version **1.0.4** · Build **45** на origin; candidate **1.0.4 / 47** (этот релиз; **44 пропущен** по GO владельца) |
+| Последний push | Version **1.0.4** · Build **47** на origin (этот релиз; **44 пропущен** по GO владельца) |
 | Build **47** содержимое | Places journal hybrid · Driving per-member + family summary · slots SSOT Free=4 |
 | Build **46** содержимое | Hybrid Phase A place/driving push mute · SE header/gutter harden · Orbit short labels (из 45) |
 | Build **45** содержимое | Orbit short labels (Variant 4) · SE header inset · Family card SE gutters · ID under tariff · green last-door dot |
