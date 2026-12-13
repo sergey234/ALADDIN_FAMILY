@@ -11,9 +11,9 @@
 App:          ai.aladdin  (ALADDIN AI)
 Team:         B3WGHSWL79  (SAUDAPAYDI)   ← НЕ 6CJVBBUGSN
 Version:      1.0.4       (= marketing / ASC iOS version, поезд уже создан в ASC)
-Build:        47          (= CFBundleVersion / upload candidate)
-PREV_BUILD:   47
-NEXT_BUILD:   48          ← подставлять ТОЛЬКО после GO на bump
+Build:        48          (= CFBundleVersion / upload candidate)
+PREV_BUILD:   48
+NEXT_BUILD:   49          ← подставлять ТОЛЬКО после GO на bump
 CURRENT_MARKETING_VERSION = 1.0.4
 Ветка:        master
 Remote:       git@github.com:sergey234/ALADDIN_FAMILY.git
@@ -24,9 +24,9 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Что | Куда смотреть | Сейчас |
 |-----|---------------|--------|
 | Version | ASC «iOS App Version» + код `MARKETING_VERSION` / `appVersion` | **1.0.4** |
-| Build | код `CFBundleVersion` / `buildNumber` | **47** |
+| Build | код `CFBundleVersion` / `buildNumber` | **48** |
 | Review | ASC · build **38** · 2.1 (demo QR) — ответ письмом + QR 14d; код UX/онбординг/trial в **40** | |
-| След. Build | только после **«GO на bump»** | **48** |
+| След. Build | только после **«GO на bump»** | **49** |
 | След. Version | ASC train **1.0.4** уже создан владельцем | дальше — только по GO |
 | Push | только после **«GO на push»** | `git push origin master` → CI Archive+Upload |
 
@@ -36,7 +36,8 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 
 | Слой | Факт |
 |------|------|
-| Последний push | Version **1.0.4** · Build **47** на origin (этот релиз; **44 пропущен** по GO владельца) |
+| Последний push | Version **1.0.4** · Build **48** на origin (этот релиз; **44 пропущен** по GO владельца) |
+| Build **48** содержимое | Main SE L/R gutters restore (header ≥24 · content ≥20) · verify lock vs ≤390→16 |
 | Build **47** содержимое | Places journal hybrid · Driving per-member + family summary · slots SSOT Free=4 |
 | Build **46** содержимое | Hybrid Phase A place/driving push mute · SE header/gutter harden · Orbit short labels (из 45) |
 | Build **45** содержимое | Orbit short labels (Variant 4) · SE header inset · Family card SE gutters · ID under tariff · green last-door dot |
@@ -473,8 +474,8 @@ F. TestFlight: Version 1.0.1 · Build 13
 ## 9. Актуальная пара (обновлять после каждого успешного bump)
 
 ```text
-PREV_BUILD = 47
-NEXT_BUILD = 48
+PREV_BUILD = 48
+NEXT_BUILD = 49
 CURRENT_MARKETING_VERSION = 1.0.4
 ```
 
