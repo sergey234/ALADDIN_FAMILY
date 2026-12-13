@@ -504,8 +504,9 @@ struct NotificationsScreen: View {
                 .accessibilityIdentifier("notifications_inbox_empty")
             }
             
-            // List (not LazyVStack) so swipeActions work for place/trip mute.
-            List {
+            // LazyVStack (not List): deployment 15.2 — `scrollDisabled` is iOS 16+ and nested List
+            // inside outer ScrollView fought the parent. Mute via context menu (long-press).
+            LazyVStack(spacing: 8) {
                 ForEach(viewModel.filteredNotifications(for: selectedFilter)) { appNotification in
                     NotificationCard(
                         notification: appNotification.toNotification(localizationManager: localizationManager),
@@ -516,10 +517,7 @@ struct NotificationsScreen: View {
                         }
                     )
                     .environmentObject(localizationManager)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    .contextMenu {
                         if let payload = mutePayload(for: appNotification) {
                             Button {
                                 HapticFeedback.selection()
@@ -530,15 +528,10 @@ struct NotificationsScreen: View {
                                     systemImage: "bell.slash.fill"
                                 )
                             }
-                            .tint(Color.secondaryGold)
                         }
                     }
                 }
             }
-            .listStyle(.plain)
-            .scrollDisabled(true)
-            .frame(minHeight: CGFloat(max(viewModel.filteredNotifications(for: selectedFilter).count, 1)) * 96)
-            .background(Color.clear)
         }
         .padding(16)
         .stormGlassCard(cornerRadius: CornerRadius.large)
