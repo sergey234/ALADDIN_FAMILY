@@ -11,9 +11,9 @@
 App:          ai.aladdin  (ALADDIN AI)
 Team:         B3WGHSWL79  (SAUDAPAYDI)   ← НЕ 6CJVBBUGSN
 Version:      1.0.4       (= marketing / ASC iOS version, поезд уже создан в ASC)
-Build:        52          (= CFBundleVersion / upload candidate)
-PREV_BUILD:   52
-NEXT_BUILD:   53          ← подставлять ТОЛЬКО после GO на bump
+Build:        53          (= CFBundleVersion / upload candidate)
+PREV_BUILD:   53
+NEXT_BUILD:   54          ← подставлять ТОЛЬКО после GO на bump
 CURRENT_MARKETING_VERSION = 1.0.4
 Ветка:        master
 Remote:       git@github.com:sergey234/ALADDIN_FAMILY.git
@@ -24,19 +24,20 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Что | Куда смотреть | Сейчас |
 |-----|---------------|--------|
 | Version | ASC «iOS App Version» + код `MARKETING_VERSION` / `appVersion` | **1.0.4** |
-| Build | код `CFBundleVersion` / `buildNumber` | **52** |
+| Build | код `CFBundleVersion` / `buildNumber` | **53** |
 | Review | ASC · build **38** · 2.1 (demo QR) — ответ письмом + QR 14d; код UX/онбординг/trial в **40** | |
-| След. Build | только после **«GO на bump»** | **53** |
+| След. Build | только после **«GO на bump»** | **54** |
 | След. Version | ASC train **1.0.4** уже создан владельцем | дальше — только по GO |
 | Push | только после **«GO на push»** | `git push origin master` → CI Archive+Upload |
 
 **Запрещено:** номера 247/248, `family.aladdin.ios`, team `6CJVBBUGSN` как «куда пушить».
 
-**Что уже в Apple / GitHub (факт 2026-11-17):**
+**Что уже в Apple / GitHub (факт 2026-12-14):**
 
 | Слой | Факт |
 |------|------|
-| Последний push | Version **1.0.4** · Build **52** на origin (этот релиз; **44 пропущен** по GO владельца) |
+| Последний push | Version **1.0.4** · Build **53** на origin (этот релиз; **44 пропущен** по GO владельца) |
+| Build **53** содержимое | Orbit optical 1.22 + label font scales with door · gutters 32/36 · disk span ≈ Start/Family |
 | Build **52** содержимое | Orbit optical scale 1.13 inside gutters 32/36 · layoutWidth from parent |
 | Build **51** содержимое | Main orbit `layoutWidth` from parent · gutters content≥32 / header≥36 · canon `docs/MAIN_SCREEN_LAYOUT_CANON.md` |
 | Build **50** содержимое | Orbit re-lock frame(width: measuredWidth) center on SE · fallback 320 not 390 · gutters ≥24/28 |
@@ -55,7 +56,7 @@ CI:           check-secrets.yml («Build and Upload to App Store»)
 | Зелёный релиз | **Archive + Export + Upload** все OK · Job green ≠ TF, если `altool` FAIL |
 | Урок подписи | Content Filter + Shield Action: UUID в pbx Release SPECIFIER (§4c) |
 | Урок Version | Upload 16 на **1.0.1** FAIL (train closed) → ASC **+ 1.0.2** → marketing bump → push |
-| След. Upload | candidate **52** на train **1.0.4**; дальше build — только **53** после GO на bump |
+| След. Upload | candidate **53** на train **1.0.4**; дальше build — только **54** после GO на bump |
 
 One-pager дня: `docs/AppStore/WAVE3_TOMORROW_TASKS_2026-10-17_RU.md`.
 Portal session: `docs/AppStore/WAVE3_PORTAL_6_TASKS_STATUS_AND_CLICKS_RU.md`.

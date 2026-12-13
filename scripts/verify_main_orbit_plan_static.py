@@ -57,8 +57,8 @@ def check_asset(name: str) -> None:
 def layout_metrics(width: float) -> dict:
     """Mirrors MainOrbitBlock.layoutMetrics Variant 4 (keep in sync)."""
     design_door_radius, design_hub, design_door = 178.0, 254.0, 76.0
-    label_half_pad_fallback, min_gap = 42.0, 10.0
-    chord_frac = 0.72
+    label_half_pad_fallback, min_gap = 34.0, 10.0
+    chord_frac = 0.82
     safe = max(280.0, width)
     max_edge = safe * 0.5 - 4
     label_half_pad = label_half_pad_fallback
@@ -89,20 +89,20 @@ def layout_metrics(width: float) -> dict:
             door = max(46, door - 2)
 
     label_max = round(2 * door_radius * math.sin(math.pi / 7.0) * chord_frac)
-    label_max = max(48, min(label_max, 120))
+    label_max = max(52, min(label_max, 132))
     label_half_pad = max(label_half_pad_fallback, round(label_max * 0.5 - door * 0.5))
 
+    while edge_budget(door_radius, door, label_half_pad) > max_edge and label_half_pad > 28:
+        label_half_pad -= 1
     while edge_budget(door_radius, door, label_half_pad) > max_edge and door_radius > 92:
         door_radius -= 1
-    while edge_budget(door_radius, door, label_half_pad) > max_edge and door > 46:
+    while edge_budget(door_radius, door, label_half_pad) > max_edge and door > 48:
         door -= 1
-    while edge_budget(door_radius, door, label_half_pad) > max_edge and door > 46:
-        door -= 1
-    while edge_budget(door_radius, door, label_half_pad) > max_edge and door_radius > 88:
+    while edge_budget(door_radius, door, label_half_pad) > max_edge and door_radius > 92:
         door_radius -= 1
 
     label_max = round(2 * door_radius * math.sin(math.pi / 7.0) * chord_frac)
-    label_max = max(48, min(label_max, 120))
+    label_max = max(52, min(label_max, 132))
     hub = round(min(hub, max(108, (door_radius - door * 0.5 - min_gap) * 2)))
     edge = edge_budget(door_radius, door, label_half_pad)
     gap = door_radius - hub * 0.5 - door * 0.5
@@ -235,23 +235,34 @@ def main() -> int:
         bad("MainOrbitBlock: missing .frame(width: widthForLayout) — orbit shifts if only maxWidth infinity")
     else:
         ok("MainOrbitBlock: parent layoutWidth + locked frame (no 390 fallback)")
-    if "orbitOpticalScale: CGFloat = 1.13" in orbit_txt:
-        ok("MainOrbitBlock: orbitOpticalScale 1.13")
+    if "orbitOpticalScale: CGFloat = 1.22" in orbit_txt:
+        ok("MainOrbitBlock: orbitOpticalScale 1.22")
     else:
-        bad("MainOrbitBlock: missing orbitOpticalScale 1.13")
-    # SE 375: gutters 32/36 stay; optical metrics on 311×1.13; disks in box; labels may enter gutter not screen.
+        bad("MainOrbitBlock: missing orbitOpticalScale 1.22")
+    if "labelFontSize" in (ROOT / "Shared/Components/OrbitGlassDoor.swift").read_text(encoding="utf-8"):
+        ok("OrbitGlassDoor: label font scales with door size")
+    else:
+        bad("OrbitGlassDoor: missing labelFontSize (fixed caption regress)")
+    # SE 375: gutters 32/36 stay; optical metrics on 311×1.22; disks ≈ Start width; labels may enter gutter.
     se_w, content_g, header_g = 375.0, 32.0, 36.0
     layout_w = se_w - 2 * content_g
-    optical = layout_metrics(layout_w * 1.13)
+    optical = layout_metrics(layout_w * 1.22)
     half = layout_w * 0.5
+    disk_span = 2 * (optical["door_radius"] + optical["door"] * 0.5)
     disk_outer = optical["door_radius"] + optical["door"] * 0.5
     label_overflow = max(0.0, optical["edge"] - half)
+    start_card_w = layout_w  # Start / Family share content gutters
     if header_g >= 36 and content_g >= 32:
         ok("SE 375: header gutter 36 / content 32 unchanged")
     if disk_outer <= half + 0.5:
         ok(f"SE 375: orbit disks in padded box ({disk_outer:.1f} ≤ {half:.1f})")
     else:
         bad(f"SE 375: orbit disks overflow padded box ({disk_outer:.1f} > {half:.1f})")
+    # Disks should nearly match Start/Family width (tolerance ±20pt).
+    if abs(disk_span - start_card_w) <= 20:
+        ok(f"SE 375: disk span ≈ Start width ({disk_span:.0f} vs {start_card_w:.0f})")
+    else:
+        bad(f"SE 375: disk span far from Start ({disk_span:.0f} vs {start_card_w:.0f})")
     if label_overflow <= content_g:
         ok(f"SE 375: orbit labels stay on-screen ({label_overflow:.1f}pt into {content_g:.0f}pt gutter)")
     else:
@@ -264,23 +275,23 @@ def main() -> int:
     check_file_contains(
         glass,
         [
-            "AladdinFamilyType.caption",
+            "labelFontSize",
             "lineLimit(1)",
-            "minimumScaleFactor(0.72)",
+            "minimumScaleFactor(0.78)",
             "labelMaxWidth",
             "accessibilityTitle",
         ],
         "OrbitGlassDoor Variant 4 labels",
     )
     glass_txt = glass.read_text(encoding="utf-8")
-    if "AladdinFamilyType.body" in glass_txt and "caption" not in glass_txt.split("overlay")[1][:400]:
-        # body must not be the orbit title font
-        if ".font(AladdinFamilyType.body" in glass_txt:
-            bad("OrbitGlassDoor still uses body for title")
-        else:
-            ok("OrbitGlassDoor: title not body")
+    if ".font(AladdinFamilyType.body" in glass_txt:
+        bad("OrbitGlassDoor still uses body for title")
+    elif "AladdinFamilyType.caption" in glass_txt.split("overlay")[-1][:500]:
+        bad("OrbitGlassDoor title still fixed caption (must scale with door)")
+    elif "labelFontSize" in glass_txt and "design: .serif" in glass_txt:
+        ok("OrbitGlassDoor: scaled serif title font")
     else:
-        ok("OrbitGlassDoor: caption title path")
+        bad("OrbitGlassDoor: unexpected title font path")
     if "lineLimit(2)" in glass_txt:
         bad("OrbitGlassDoor has lineLimit(2) — wrap forbidden")
     else:

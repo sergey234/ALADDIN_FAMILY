@@ -47,12 +47,14 @@ struct MainOrbitBlock: View {
     /// Minimum clear gap between hub rim and door rim (pt) after scale.
     private static let minHubDoorGap: CGFloat = 10
     /// Fallback half-extent beyond door rim when chord budget not yet known.
-    private static let labelHalfPadFallback: CGFloat = 42
+    /// Softened from 42 so edge-clamp does not eat optical growth (labels may enter gutter).
+    private static let labelHalfPadFallback: CGFloat = 34
     /// Fraction of inter-door chord used as single-line title maxWidth (Variant 4).
-    private static let labelChordFraction: CGFloat = 0.72
-    /// Fill unused air inside padded orbit box (SE 51 looked small). Frame stays parent `layoutWidth`;
-    /// metrics use width × this scale. Gutters 32/36 unchanged.
-    private static let orbitOpticalScale: CGFloat = 1.13
+    private static let labelChordFraction: CGFloat = 0.82
+    /// Fill unused air inside padded orbit box so disk span ≈ Start / «Семья» width.
+    /// Frame stays parent `layoutWidth`; metrics use width × this scale. Gutters 32/36 unchanged.
+    /// 1.13 was too weak (+6pt door, fixed caption font → looked unchanged). Target ≈1.22.
+    private static let orbitOpticalScale: CGFloat = 1.22
 
     /// Static hub only (design spec §2) — not Start carousel.
     /// Owner pick 2026-12-11: Start R03 (mom+child+shield firewall) over cropped FamilyWalk.
@@ -187,28 +189,29 @@ struct MainOrbitBlock: View {
         var labelMaxWidth = (
             2 * doorRadius * CGFloat(Darwin.sin(Double.pi / 7.0)) * labelChordFraction
         ).rounded()
-        labelMaxWidth = max(48, min(labelMaxWidth, 120))
+        labelMaxWidth = max(52, min(labelMaxWidth, 132))
         // Sync pad: label half-extent beyond door rim for side-door edge clamp.
         labelHalfPad = max(labelHalfPadFallback, (labelMaxWidth * 0.5 - doorSize * 0.5).rounded())
 
         // Re-assert edge after gap shrink + chord pad.
+        // Prefer shrinking pad first so optical scale is not eaten by title budget.
+        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, labelHalfPad > 28 {
+            labelHalfPad -= 1
+        }
         while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorRadius > 92 {
             doorRadius -= 1
         }
-        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorSize > 46 {
+        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorSize > 48 {
             doorSize -= 1
         }
-        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorSize > 46 {
-            doorSize -= 1
-        }
-        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorRadius > 88 {
+        while edgeBudget(doorRadius, doorSize, labelHalfPad) > maxEdge, doorRadius > 92 {
             doorRadius -= 1
         }
         // Recompute chord after final radius (SE may have shrunk R).
         labelMaxWidth = (
             2 * doorRadius * CGFloat(Darwin.sin(Double.pi / 7.0)) * labelChordFraction
         ).rounded()
-        labelMaxWidth = max(48, min(labelMaxWidth, 120))
+        labelMaxWidth = max(52, min(labelMaxWidth, 132))
         hubSize = min(hubSize, max(108, (doorRadius - doorSize * 0.5 - minHubDoorGap) * 2)).rounded()
 
         let ringSize = max(doorRadius * 2 - 8, (designRingSize * (doorRadius / designDoorRadius)).rounded())

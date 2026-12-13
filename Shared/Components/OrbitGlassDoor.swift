@@ -53,6 +53,11 @@ struct OrbitGlassDoor: View {
         self.action = action
     }
 
+    /// Point size tracks door diameter so optical scale is visible on titles, not only disks.
+    private var labelFontSize: CGFloat {
+        min(16, max(13, (size * 0.27).rounded()))
+    }
+
     var body: some View {
         Button {
             HapticFeedback.impact(reduceMotion ? .soft : .light)
@@ -86,12 +91,13 @@ struct OrbitGlassDoor: View {
             .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
             .decorativePulse(delay: pulsePhase, isEnabled: pulseEnabled && !reduceMotion)
             .overlay(alignment: .top) {
-                // Variant 4: NY caption + chord maxWidth — one line, no wrap, no ellipsis crop.
+                // Font scales with door disk (fixed `.caption` looked unchanged at optical 1.13).
+                // Design door 76 → ~15pt; SE optical ~55 → ~14pt (was caption ~12).
                 Text(title)
-                    .font(AladdinFamilyType.caption(weight: .semibold))
+                    .font(.system(size: labelFontSize, design: .serif).weight(.semibold))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    .minimumScaleFactor(0.78)
                     .allowsTightening(true)
                     .frame(maxWidth: labelMaxWidth)
                     .offset(y: size + 6)
