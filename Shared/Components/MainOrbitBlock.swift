@@ -50,6 +50,9 @@ struct MainOrbitBlock: View {
     private static let labelHalfPadFallback: CGFloat = 42
     /// Fraction of inter-door chord used as single-line title maxWidth (Variant 4).
     private static let labelChordFraction: CGFloat = 0.72
+    /// Fill unused air inside padded orbit box (SE 51 looked small). Frame stays parent `layoutWidth`;
+    /// metrics use width × this scale. Gutters 32/36 unchanged.
+    private static let orbitOpticalScale: CGFloat = 1.13
 
     /// Static hub only (design spec §2) — not Start carousel.
     /// Owner pick 2026-12-11: Start R03 (mom+child+shield firewall) over cropped FamilyWalk.
@@ -65,7 +68,7 @@ struct MainOrbitBlock: View {
         // Width comes from MainScreen (padded parent). Do not GeometryReader-measure
         // ourselves and do not fall back to 390 — that expanded ScrollView on SE.
         let widthForLayout = max(280, layoutWidth)
-        let live = Self.layoutMetrics(forWidth: widthForLayout)
+        let live = Self.layoutMetrics(forWidth: widthForLayout * Self.orbitOpticalScale)
         let cx = widthForLayout * 0.5
         let cy = live.blockHeight * 0.5
 
@@ -302,7 +305,7 @@ struct MainOrbitBlock: View {
 
                 // Angular delta around orbit center — finger along the arc moves
                 // the ring the same way on top and bottom (raw +dx failed on lower arc).
-                let w = max(280, layoutWidth)
+                let w = max(280, layoutWidth) * Self.orbitOpticalScale
                 let live = Self.layoutMetrics(forWidth: w)
                 let cx = Double(w * 0.5)
                 let cy = Double(live.blockHeight * 0.5)

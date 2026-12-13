@@ -31,6 +31,7 @@ Static verify: `scripts/verify_main_orbit_plan_static.py`.
 | Орбита **не** меряет себя | Нет `GeometryReader` на ширину, нет `MainOrbitWidthKey` |
 | Запрещён fallback | **390** (раздувает SE) |
 | Кадр орбиты | `.frame(width: widthForLayout, height:)` где `widthForLayout = max(280, layoutWidth)` — чтобы `.position(cx)` совпал с кадром |
+| Оптический масштаб дверей | `orbitOpticalScale = **1.13**` (metrics от `layoutWidth × 1.13`, кадр без изменения) |
 | Контент L+R (Start, «Семья», орбита) | `max(Spacing.screenPadding, **32**)` |
 | Шапка L+R (лого / профиль) | `max(Spacing.screenPadding + 8, **36**)` |
 

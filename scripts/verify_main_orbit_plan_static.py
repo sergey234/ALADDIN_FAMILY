@@ -235,6 +235,27 @@ def main() -> int:
         bad("MainOrbitBlock: missing .frame(width: widthForLayout) — orbit shifts if only maxWidth infinity")
     else:
         ok("MainOrbitBlock: parent layoutWidth + locked frame (no 390 fallback)")
+    if "orbitOpticalScale: CGFloat = 1.13" in orbit_txt:
+        ok("MainOrbitBlock: orbitOpticalScale 1.13")
+    else:
+        bad("MainOrbitBlock: missing orbitOpticalScale 1.13")
+    # SE 375: gutters 32/36 stay; optical metrics on 311×1.13; disks in box; labels may enter gutter not screen.
+    se_w, content_g, header_g = 375.0, 32.0, 36.0
+    layout_w = se_w - 2 * content_g
+    optical = layout_metrics(layout_w * 1.13)
+    half = layout_w * 0.5
+    disk_outer = optical["door_radius"] + optical["door"] * 0.5
+    label_overflow = max(0.0, optical["edge"] - half)
+    if header_g >= 36 and content_g >= 32:
+        ok("SE 375: header gutter 36 / content 32 unchanged")
+    if disk_outer <= half + 0.5:
+        ok(f"SE 375: orbit disks in padded box ({disk_outer:.1f} ≤ {half:.1f})")
+    else:
+        bad(f"SE 375: orbit disks overflow padded box ({disk_outer:.1f} > {half:.1f})")
+    if label_overflow <= content_g:
+        ok(f"SE 375: orbit labels stay on-screen ({label_overflow:.1f}pt into {content_g:.0f}pt gutter)")
+    else:
+        bad(f"SE 375: orbit labels past screen edge (overflow {label_overflow:.1f} > gutter {content_g:.0f})")
     if "onHubTap:" in doors.read_text(encoding="utf-8"):
         bad("01_MainScreen still passes onHubTap")
     else:

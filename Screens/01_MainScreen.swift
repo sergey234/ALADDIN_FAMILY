@@ -852,6 +852,7 @@ struct MainScreen: View {
     }
 
     /// Padded content width for the orbit. Orbit must not measure/propose width itself.
+    /// Optical +13% is inside `MainOrbitBlock.orbitOpticalScale` — this width (and 32/36 gutters) stay.
     private var mainOrbitLayoutWidth: CGFloat {
         max(280, UIScreen.main.bounds.width - (mainHomeContentHorizontalPadding * 2))
     }
