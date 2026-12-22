@@ -126,11 +126,11 @@ class APIService {
     // MARK: - Payment API
     
     func createQRPayment(request: CreateQRPaymentRequest, completion: @escaping (Result<CreateQRPaymentResponse, Error>) -> Void) {
-        networkManager.post(endpoint: "/api/payments/qr/create", body: request, completion: completion)
+        networkManager.post(endpoint: "/payments/qr/create", body: request, completion: completion)
     }
     
     func checkQRPaymentStatus(paymentId: String, completion: @escaping (Result<CheckQRPaymentStatusResponse, Error>) -> Void) {
-        networkManager.get(endpoint: "/api/payments/qr/status/\(paymentId)", completion: completion)
+        networkManager.get(endpoint: "/payments/qr/status/\(paymentId)", completion: completion)
     }
 }
 

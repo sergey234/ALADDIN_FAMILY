@@ -17,7 +17,16 @@ struct AppConfig {
      */
     static let apiBaseURL: String = {
         #if DEBUG
-        return "http://localhost:8000/api"
+        if let envURL = ProcessInfo.processInfo.environment["ALADDIN_API_BASE_URL"],
+           !envURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return envURL
+        }
+        if let defaultsURL = UserDefaults.standard.string(forKey: "api_base_url_override"),
+           !defaultsURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return defaultsURL
+        }
+        // В облачных/debug-сборках localhost обычно недоступен, поэтому по умолчанию используем публичный API.
+        return "https://api.aladdin.family/api"
         #else
         return "https://api.aladdin.family/api"
         #endif
@@ -119,6 +128,11 @@ struct AppConfig {
      */
     static var useAlternativePayments: Bool {
         return isRussianRegion
+    }
+
+    /// Backward compatibility для старого имени флага в части тестов/legacy-кода.
+    static var enableAlternativePayment: Bool {
+        return useAlternativePayments
     }
     
     /**
