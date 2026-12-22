@@ -26,9 +26,9 @@ struct AppConfig {
             return defaultsURL
         }
         // В облачных/debug-сборках localhost обычно недоступен, поэтому по умолчанию используем публичный API.
-        return "https://api.aladdin.family/api"
+        return "https://aladdin-ai.ru/api"
         #else
-        return "https://api.aladdin.family/api"
+        return "https://aladdin-ai.ru/api"
         #endif
     }()
     
